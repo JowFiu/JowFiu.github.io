@@ -1,0 +1,152 @@
+using DSTouchMouse.Core.Configuration;
+using Xunit;
+
+namespace DSTouchMouse.Core.Tests.Configuration;
+
+public sealed class SettingsTests
+{
+    [Fact]
+    public void Default_MatchesAllSpecifiedProjectDefaults()
+    {
+        Settings defaults = Settings.Default;
+
+        Assert.Equal(Settings.CurrentVersion, defaults.Version);
+        Assert.True(defaults.ActivateFullBluetoothMode);
+        Assert.Equal(1.0, defaults.Sensitivity);
+        Assert.Equal(0.0, defaults.Acceleration);
+        Assert.True(defaults.TapToClick);
+        Assert.True(defaults.TapDrag);
+        Assert.True(defaults.RightClickZone);
+        Assert.Equal(1.0, defaults.ScrollSpeed);
+        Assert.False(defaults.ScrollInvert);
+        Assert.Equal(ToggleCombo.MuteClick, defaults.ToggleCombo);
+        Assert.False(defaults.StartWithWindows);
+        Assert.True(defaults.PauseInFullscreen);
+        Assert.Empty(defaults.AlwaysPauseFor);
+        Assert.True(defaults.PauseWhenSteamRunning);
+        Assert.False(defaults.PauseWhenDs4WindowsRunning);
+    }
+
+    [Fact]
+    public void Normalize_ClampsOutOfRangeValuesAndDeduplicatesProcessList()
+    {
+        var invalid = new Settings
+        {
+            Version = 0,
+            Sensitivity = 99.0,
+            Acceleration = double.NaN,
+            ScrollSpeed = -5.0,
+            ToggleCombo = (ToggleCombo)42,
+            AlwaysPauseFor = ["  game.exe ", "", "GAME.EXE", "other.exe"],
+        };
+
+        Settings normalized = invalid.Normalize();
+
+        Assert.Equal(Settings.CurrentVersion, normalized.Version);
+        Assert.Equal(Settings.MaxSensitivity, normalized.Sensitivity);
+        Assert.Equal(Settings.DefaultAcceleration, normalized.Acceleration);
+        Assert.Equal(Settings.MinScrollSpeed, normalized.ScrollSpeed);
+        Assert.Equal(ToggleCombo.MuteClick, normalized.ToggleCombo);
+        Assert.Equal(["game.exe", "other.exe"], normalized.AlwaysPauseFor);
+    }
+
+    [Fact]
+    public void SerializeAndDeserialize_RoundtripsWithVersionAndStringEnum()
+    {
+        var original = Settings.Default with
+        {
+            Sensitivity = 1.75,
+            Acceleration = 0.5,
+            ScrollInvert = true,
+            ToggleCombo = ToggleCombo.PsClick,
+            AlwaysPauseFor = ["retroarch.exe"],
+            PauseWhenSteamRunning = false,
+            PauseWhenDs4WindowsRunning = true,
+        };
+
+        string json = SettingsStore.Serialize(original);
+        Assert.Contains("\"Version\": 1", json, StringComparison.Ordinal);
+        Assert.Contains("\"PsClick\"", json, StringComparison.Ordinal);
+
+        Settings restored = SettingsStore.Deserialize(json);
+        Assert.Equal(original.Version, restored.Version);
+        Assert.Equal(original.Sensitivity, restored.Sensitivity);
+        Assert.Equal(original.Acceleration, restored.Acceleration);
+        Assert.Equal(original.ScrollInvert, restored.ScrollInvert);
+        Assert.Equal(original.ToggleCombo, restored.ToggleCombo);
+        Assert.Equal(original.AlwaysPauseFor, restored.AlwaysPauseFor);
+        Assert.Equal(original.PauseWhenSteamRunning, restored.PauseWhenSteamRunning);
+        Assert.Equal(original.PauseWhenDs4WindowsRunning, restored.PauseWhenDs4WindowsRunning);
+    }
+
+    [Fact]
+    public void Load_MissingFile_ReturnsDefaultsWithoutCorruptionWarning()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"dstouchmouse-tests-{Guid.NewGuid():N}");
+        string filePath = Path.Combine(tempDir, "settings.json");
+
+        SettingsLoadResult result = SettingsStore.Load(filePath);
+
+        Assert.False(result.WasCorrupted);
+        Assert.Null(result.BackupPath);
+        Assert.Null(result.WarningMessage);
+        Assert.Equal(Settings.Default.Sensitivity, result.Settings.Sensitivity);
+    }
+
+    [Fact]
+    public void Load_CorruptedJson_RenamesToBakAndRestoresDefaults()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"dstouchmouse-tests-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        string filePath = Path.Combine(tempDir, "settings.json");
+
+        try
+        {
+            const string corruptPayload = "{ \"Sensitivity\": invalid-json";
+            File.WriteAllText(filePath, corruptPayload);
+
+            SettingsLoadResult result = SettingsStore.Load(filePath);
+
+            Assert.True(result.WasCorrupted);
+            Assert.Equal($"{filePath}.bak", result.BackupPath);
+            Assert.False(string.IsNullOrWhiteSpace(result.WarningMessage));
+            Assert.False(File.Exists(filePath));
+            Assert.True(File.Exists(result.BackupPath));
+            Assert.Equal(corruptPayload, File.ReadAllText(result.BackupPath!));
+            Assert.Equal(Settings.Default.Sensitivity, result.Settings.Sensitivity);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void SaveAndLoad_PersistsNormalizedSettingsOnDisk()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"dstouchmouse-tests-{Guid.NewGuid():N}");
+        string filePath = Path.Combine(tempDir, "settings.json");
+
+        try
+        {
+            var custom = Settings.Default with { Sensitivity = 2.2, TapToClick = false };
+            SettingsStore.Save(filePath, custom);
+
+            SettingsLoadResult loaded = SettingsStore.Load(filePath);
+
+            Assert.False(loaded.WasCorrupted);
+            Assert.Equal(2.2, loaded.Settings.Sensitivity);
+            Assert.False(loaded.Settings.TapToClick);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+    }
+}
