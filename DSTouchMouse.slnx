@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DSTouchMouse.Core/DSTouchMouse.Core.csproj" />
+    <Project Path="src/DSTouchMouse.App/DSTouchMouse.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DSTouchMouse.Core.Tests/DSTouchMouse.Core.Tests.csproj" />
+    <Project Path="tests/DSTouchMouse.App.Tests/DSTouchMouse.App.Tests.csproj" />
+  </Folder>
+</Solution>
