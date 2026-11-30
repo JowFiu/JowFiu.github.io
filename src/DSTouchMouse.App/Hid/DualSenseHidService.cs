@@ -501,6 +501,13 @@ public sealed class DualSenseHidService : IDisposable
 
                 reportsInWindow = 0;
                 rateWindowStartTicks = Stopwatch.GetTimestamp();
+
+                if (!IsDeviceStillPresent(device.DevicePath))
+                {
+                    _logger.Info("Controle não está mais presente na lista HID após timeout de leitura; desconectando.");
+                    break;
+                }
+
                 continue;
             }
             catch (Exception ex) when (ex is IOException or ObjectDisposedException)
@@ -715,6 +722,26 @@ public sealed class DualSenseHidService : IDisposable
         }
 
         return results;
+    }
+
+    private static bool IsDeviceStillPresent(string devicePath)
+    {
+        try
+        {
+            foreach (HidDevice device in DeviceList.Local.GetHidDevices(DualSenseConstants.VendorId))
+            {
+                if (string.Equals(device.DevicePath, devicePath, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+        catch
+        {
+            return true;
+        }
     }
 
     private bool TryOpenShared(HidDevice device, out HidStream? stream)
