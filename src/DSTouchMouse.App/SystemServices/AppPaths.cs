@@ -28,6 +28,6 @@ public static class AppPaths
             return plusIndex > 0 ? infoVersion[..plusIndex] : infoVersion;
         }
 
-        return assembly.GetName().Version?.ToString(3) ?? "1.0.0";
+        return assembly.GetName().Version?.ToString(3) ?? "1.1.0";
     }
 }

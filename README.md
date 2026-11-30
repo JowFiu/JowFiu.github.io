@@ -26,7 +26,7 @@ O controle continua funcionando normalmente nos seus jogos (Steam, jogos com sup
 
 ## Download e Instalação
 
-1. Acesse a página de **[Releases](https://github.com/JowFiu/JowFiu.github.io/releases)** do repositório e baixe o arquivo **`DSTouchMouse.exe`** da versão mais recente (ex.: `v1.0.0`).
+1. Acesse a página de **[Releases](https://github.com/JowFiu/JowFiu.github.io/releases)** do repositório e baixe o arquivo **`DSTouchMouse.exe`** da versão mais recente (ex.: `v1.1.0`).
    - O executável é **único e self-contained** (`win-x64`): você não precisa instalar o .NET nem nenhum driver.
    - Opcionalmente, verifique a integridade usando o arquivo `DSTouchMouse.exe.sha256` publicado junto ao Release.
 2. Coloque `DSTouchMouse.exe` em uma pasta fixa de sua preferência (por exemplo, `C:\Apps\DSTouchMouse\`).
@@ -59,8 +59,9 @@ Alguns antivírus também podem exibir um alerta preventivo (falso positivo) por
 | **Clique físico (metade direita)** | Botão direito (quando *Zona de clique direito* estiver ligada; segure para arrastar). |
 | **Arrastar com 2 dedos juntos** | Rolagem vertical e horizontal (o cursor não se move durante a rolagem). |
 | **Segurar Mute (microfone) + clique físico do touchpad** | **Pausa / reativa** o touchpad sem gerar clique de mouse e sem abrir nenhum programa. |
+| **R1 + L1 + Quadrado + X** | **Abre / fecha** o Teclado Virtual Touch do Windows (solte todos os 4 botões antes de acionar novamente; ignorado enquanto o app estiver pausado). |
 
-> **Dica**: apertar o clique físico do touchpad nunca dispara um clique extra por toque ao soltar o dedo.
+> **Dica**: apertar o clique físico do touchpad nunca dispara um clique extra por toque ao soltar o dedo. O atalho do teclado virtual usa o **Teclado Virtual Touch** moderno do Windows (`TabTip`) justamente para permitir clicar nas teclas usando o touchpad sem precisar executar como Administrador.
 
 ---
 
@@ -76,8 +77,9 @@ Clique com o botão direito no ícone da bandeja e escolha **Configurações...*
   - **Toque rápido para clicar** (padrão ligado).
   - **Arrastar com toque (`TapDrag`)** (padrão ligado).
   - **Zona de clique direito** na metade direita do touchpad (padrão ligado).
-- **Atalho liga/desliga no controle**:
-  - **Mute + clique do touchpad** (padrão recomendado), **PS + clique** ou **Nenhum**.
+- **Atalhos no controle**:
+  - **Pausar/reativar**: **Mute + clique do touchpad** (padrão recomendado), **PS + clique** ou **Nenhum**.
+  - **Teclado virtual**: **Atalho R1 + L1 + Quadrado + X para abrir/fechar teclado virtual** (padrão ligado).
 - **Pausa automática**:
   - **Pausar em jogos/apps em tela cheia em primeiro plano** (padrão ligado — detecta tela cheia exclusiva, janela sem borda e múltiplos monitores, ignorando área de trabalho, Explorer e o próprio app).
   - **Pausar enquanto a Steam estiver aberta** (padrão ligado).
