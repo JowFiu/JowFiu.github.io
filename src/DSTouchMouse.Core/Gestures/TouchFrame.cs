@@ -8,4 +8,8 @@ public readonly record struct TouchFrame(
     TouchPoint Touch1,
     bool PsButton = false,
     bool TouchpadClick = false,
-    bool MuteButton = false);
+    bool MuteButton = false,
+    bool SquareButton = false,
+    bool CrossButton = false,
+    bool L1Button = false,
+    bool R1Button = false);

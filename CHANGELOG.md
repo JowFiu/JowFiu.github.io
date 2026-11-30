@@ -4,6 +4,16 @@ Todas as mudanças notáveis do **DSTouchMouse** serão documentadas neste arqui
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.1.0] — 2026-11-30
+
+### Adicionado
+
+- **Atalho para abrir/fechar o teclado virtual do Windows (`R1 + L1 + Quadrado + X`)**:
+  - Decodificação com zero alocação dos botões `Quadrado`, `X`, `L1` e `R1` nos reports HID USB (`0x01`) e Bluetooth (`0x31`).
+  - Detecção da combinação de 4 botões no `GestureEngine` com trava anti-repique (exige soltar todos os 4 botões antes de acionar novamente) e supressão automática enquanto o app estiver pausado (inclusive jogos em tela cheia ou Steam aberta).
+  - Alternância (abrir e fechar) do **Teclado Virtual Touch** do Windows (`TabTip.exe` / `ITipInvocation`) na thread STA da interface, sem exigir privilégios de administrador e totalmente clicável pelo touchpad via `SendInput`.
+  - Nova opção nas **Configurações** (`VirtualKeyboardShortcut`, ligada por padrão) para habilitar ou desabilitar o atalho na hora.
+
 ## [1.0.0] — 2026-11-30
 
 Primeira versão estável do **DSTouchMouse** para Windows 10/11 (x64).

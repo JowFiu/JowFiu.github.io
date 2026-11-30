@@ -59,12 +59,12 @@ public sealed class TrayAndCaptureAppTests
     }
 
     [Fact]
-    public void AppPaths_ReturnsExpectedLocationsAndVersion100()
+    public void AppPaths_ReturnsExpectedLocationsAndVersion110()
     {
         Assert.EndsWith("settings.json", AppPaths.SettingsFilePath, StringComparison.OrdinalIgnoreCase);
         Assert.EndsWith("logs", AppPaths.LogsDirectory, StringComparison.OrdinalIgnoreCase);
         Assert.EndsWith("captures", AppPaths.CapturesDirectory, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal("1.0.0", AppPaths.GetAppVersion());
+        Assert.Equal("1.1.0", AppPaths.GetAppVersion());
     }
 
     [Fact]
@@ -86,5 +86,45 @@ public sealed class TrayAndCaptureAppTests
                 Directory.Delete(tempDir, recursive: true);
             }
         }
+    }
+
+    [Fact]
+    public void WindowsVirtualKeyboard_ResolveTabTipPath_PrefersExistingCommonProgramFilesThenX86ThenFallback()
+    {
+        string primaryExpected = Path.Combine(@"C:\Program Files\Common Files", "microsoft shared", "ink", "TabTip.exe");
+        string secondaryExpected = Path.Combine(@"C:\Program Files (x86)\Common Files", "microsoft shared", "ink", "TabTip.exe");
+
+        string primary = WindowsVirtualKeyboard.ResolveTabTipPath(
+            @"C:\Program Files\Common Files",
+            @"C:\Program Files (x86)\Common Files",
+            path => string.Equals(path, primaryExpected, StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(primaryExpected, primary);
+
+        string secondary = WindowsVirtualKeyboard.ResolveTabTipPath(
+            @"C:\Program Files\Common Files",
+            @"C:\Program Files (x86)\Common Files",
+            path => string.Equals(path, secondaryExpected, StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(secondaryExpected, secondary);
+
+        string fallback = WindowsVirtualKeyboard.ResolveTabTipPath(
+            null,
+            null,
+            _ => false);
+        Assert.Equal("TabTip.exe", fallback);
+    }
+
+    [Theory]
+    [InlineData(0, 0, 0, 0, false)]
+    [InlineData(100, 500, 100, 800, false)]
+    [InlineData(100, 500, 900, 500, false)]
+    [InlineData(0, 700, 1920, 1080, true)]
+    public void WindowsVirtualKeyboard_IsRectVisible_MatchesNonEmptyArea(
+        int left,
+        int top,
+        int right,
+        int bottom,
+        bool expected)
+    {
+        Assert.Equal(expected, WindowsVirtualKeyboard.IsRectVisible(left, top, right, bottom));
     }
 }

@@ -16,6 +16,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
     private readonly RollingFileLogger _logger;
     private readonly DualSenseHidService _hidService;
     private readonly AutoPauseMonitor _autoPauseMonitor;
+    private readonly WindowsVirtualKeyboard _virtualKeyboard;
     private readonly Control _uiMarshalControl;
 
     private readonly Icon _activeIcon;
@@ -56,8 +57,11 @@ internal sealed class TrayApplicationContext : ApplicationContext
             settings = settings with { StartWithWindows = startupEnabled };
         }
 
+        _virtualKeyboard = new WindowsVirtualKeyboard(_logger, PostToUiThread);
+
         _hidService = new DualSenseHidService(settings, new SendInputMouse(), _logger);
         _hidService.StateChanged += OnHidStateChanged;
+        _hidService.VirtualKeyboardToggleRequested += OnVirtualKeyboardToggleRequested;
         _autoPauseMonitor = new AutoPauseMonitor(_hidService, _logger);
 
         _activeIcon = TrayIconFactory.CreateIcon(TrayIconState.Active);
@@ -126,7 +130,11 @@ internal sealed class TrayApplicationContext : ApplicationContext
         }
     }
 
-    private void OnHidStateChanged()
+    private void OnHidStateChanged() => PostToUiThread(UpdateTrayVisuals);
+
+    private void OnVirtualKeyboardToggleRequested() => PostToUiThread(_virtualKeyboard.Toggle);
+
+    private void PostToUiThread(Action action)
     {
         if (_disposed)
         {
@@ -137,7 +145,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         {
             try
             {
-                _uiMarshalControl.BeginInvoke(UpdateTrayVisuals);
+                _uiMarshalControl.BeginInvoke(action);
             }
             catch (ObjectDisposedException)
             {
@@ -336,8 +344,10 @@ internal sealed class TrayApplicationContext : ApplicationContext
         SystemEvents.SessionSwitch -= OnSessionSwitch;
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         _hidService.StateChanged -= OnHidStateChanged;
+        _hidService.VirtualKeyboardToggleRequested -= OnVirtualKeyboardToggleRequested;
 
         _autoPauseMonitor.Dispose();
+        _virtualKeyboard.Dispose();
 
         if (_settingsForm is { IsDisposed: false })
         {

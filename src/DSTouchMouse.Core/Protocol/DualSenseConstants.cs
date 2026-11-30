@@ -31,6 +31,11 @@ public static class DualSenseConstants
     public const int Touch1PayloadOffset = 36;
     public const int BatteryStatusPayloadOffset = 52;
 
+    public const byte SquareButtonMask = 0x10;
+    public const byte CrossButtonMask = 0x20;
+    public const byte L1ButtonMask = 0x01;
+    public const byte R1ButtonMask = 0x02;
+
     public const byte PsButtonMask = 0x01;
     public const byte TouchpadClickMask = 0x02;
     public const byte MuteButtonMask = 0x04;

@@ -76,6 +76,8 @@ public sealed class DualSenseHidService : IDisposable
 
     public event Action? StateChanged;
 
+    public event Action? VirtualKeyboardToggleRequested;
+
     public event Action<string, int>? CaptureCompleted;
 
     public Settings CurrentSettings
@@ -700,6 +702,7 @@ public sealed class DualSenseHidService : IDisposable
             TouchFrame frame = parsed.ToTouchFrame(timestamp);
 
             bool toggleRequested = false;
+            bool virtualKeyboardToggleRequested = false;
             lock (_engineLock)
             {
                 int actionCount = _engine.ProcessFrame(in frame, actionBuffer);
@@ -707,9 +710,14 @@ public sealed class DualSenseHidService : IDisposable
                 {
                     for (int i = 0; i < actionCount; i++)
                     {
-                        if (actionBuffer[i].Kind == GestureActionKind.ToggleRequested)
+                        GestureActionKind kind = actionBuffer[i].Kind;
+                        if (kind == GestureActionKind.ToggleRequested)
                         {
                             toggleRequested = true;
+                        }
+                        else if (kind == GestureActionKind.VirtualKeyboardToggleRequested)
+                        {
+                            virtualKeyboardToggleRequested = true;
                         }
                     }
 
@@ -724,6 +732,11 @@ public sealed class DualSenseHidService : IDisposable
             else if (batteryOrAlertChanged)
             {
                 NotifyStateChanged();
+            }
+
+            if (virtualKeyboardToggleRequested)
+            {
+                NotifyVirtualKeyboardToggleRequested();
             }
         }
 
@@ -1006,6 +1019,18 @@ public sealed class DualSenseHidService : IDisposable
         catch (Exception ex)
         {
             _logger.Error("Erro ao notificar atualização de estado para a interface.", ex);
+        }
+    }
+
+    private void NotifyVirtualKeyboardToggleRequested()
+    {
+        try
+        {
+            VirtualKeyboardToggleRequested?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("Erro ao acionar o atalho do teclado virtual.", ex);
         }
     }
 }

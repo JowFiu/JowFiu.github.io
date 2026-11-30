@@ -66,7 +66,14 @@ public static class DualSenseReportParser
 
         ReadOnlySpan<byte> payload = report.Slice(payloadOffset);
         byte counter = payload[DualSenseConstants.CounterPayloadOffset];
+        byte buttons0 = payload[DualSenseConstants.Buttons0PayloadOffset];
+        byte buttons1 = payload[DualSenseConstants.Buttons1PayloadOffset];
         byte buttons2 = payload[DualSenseConstants.Buttons2PayloadOffset];
+
+        bool squareButton = (buttons0 & DualSenseConstants.SquareButtonMask) != 0;
+        bool crossButton = (buttons0 & DualSenseConstants.CrossButtonMask) != 0;
+        bool l1Button = (buttons1 & DualSenseConstants.L1ButtonMask) != 0;
+        bool r1Button = (buttons1 & DualSenseConstants.R1ButtonMask) != 0;
 
         bool psButton = (buttons2 & DualSenseConstants.PsButtonMask) != 0;
         bool touchpadClick = (buttons2 & DualSenseConstants.TouchpadClickMask) != 0;
@@ -84,7 +91,11 @@ public static class DualSenseReportParser
             touchpadClick,
             muteButton,
             battery,
-            counter);
+            counter,
+            squareButton,
+            crossButton,
+            l1Button,
+            r1Button);
 
         return ReportParseStatus.Success;
     }
