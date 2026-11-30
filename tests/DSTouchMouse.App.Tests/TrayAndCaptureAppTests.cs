@@ -59,11 +59,32 @@ public sealed class TrayAndCaptureAppTests
     }
 
     [Fact]
-    public void AppPaths_ReturnsExpectedLocationsAndVersion()
+    public void AppPaths_ReturnsExpectedLocationsAndVersion100()
     {
         Assert.EndsWith("settings.json", AppPaths.SettingsFilePath, StringComparison.OrdinalIgnoreCase);
         Assert.EndsWith("logs", AppPaths.LogsDirectory, StringComparison.OrdinalIgnoreCase);
         Assert.EndsWith("captures", AppPaths.CapturesDirectory, StringComparison.OrdinalIgnoreCase);
-        Assert.False(string.IsNullOrWhiteSpace(AppPaths.GetAppVersion()));
+        Assert.Equal("1.0.0", AppPaths.GetAppVersion());
+    }
+
+    [Fact]
+    public void ForegroundWindowMonitor_InspectsAndDisposesWithoutErrorOnWindows()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"dstouchmouse-fg-{Guid.NewGuid():N}");
+        try
+        {
+            var logger = new DSTouchMouse.Core.Logging.RollingFileLogger(tempDir);
+            using var monitor = new DSTouchMouse.App.Pause.ForegroundWindowMonitor(logger);
+            monitor.Start();
+            _ = monitor.InspectCurrentForegroundWindow();
+            _ = monitor.GetCurrentForegroundExecutableName();
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
     }
 }

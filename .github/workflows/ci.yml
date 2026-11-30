@@ -39,6 +39,24 @@ jobs:
       - name: Test (Core + App)
         run: dotnet test DSTouchMouse.slnx -c Release --no-build --verbosity normal
 
+      - name: Verify Publish (win-x64 Single-File)
+        shell: pwsh
+        run: |
+          dotnet publish src/DSTouchMouse.App/DSTouchMouse.App.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:PublishTrimmed=false `
+            -p:DebugType=none `
+            -p:DebugSymbols=false `
+            -o publish/win-x64
+          if (-not (Test-Path "publish/win-x64/DSTouchMouse.exe")) {
+            throw "DSTouchMouse.exe não foi gerado na publicação."
+          }
+
   linux:
     name: Linux (.NET 10 Cross-Build & Core Tests)
     runs-on: ubuntu-latest
