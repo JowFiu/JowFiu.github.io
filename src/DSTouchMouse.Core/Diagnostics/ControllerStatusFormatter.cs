@@ -95,8 +95,18 @@ public static class ControllerStatusFormatter
         {
             string connText = FormatConnectedLabel(connection);
             string batText = FormatBatteryCompact(battery);
-            string stateText = PauseEvaluator.IsPaused(pauseReasons) ? "Pausado" : "Ativo";
-            text = $"DSTouchMouse — {connText} | {batText} | {stateText}";
+            if (!PauseEvaluator.IsPaused(pauseReasons))
+            {
+                text = $"DSTouchMouse — {connText} | {batText} | Ativo";
+            }
+            else
+            {
+                string compactReasons = FormatCompactPauseReasons(pauseReasons);
+                string withPrefix = $"DSTouchMouse — {connText} | {batText} | Pausado: {compactReasons}";
+                text = withPrefix.Length <= MaxTrayTooltipLength
+                    ? withPrefix
+                    : $"{connText} | {batText} | Pausado: {compactReasons}";
+            }
         }
 
         if (text.Length > MaxTrayTooltipLength)
@@ -105,5 +115,47 @@ public static class ControllerStatusFormatter
         }
 
         return text;
+    }
+
+    private static string FormatCompactPauseReasons(PauseReason reasons)
+    {
+        var parts = new List<string>(7);
+
+        if (reasons.HasFlag(PauseReason.Manual))
+        {
+            parts.Add("Manual");
+        }
+
+        if (reasons.HasFlag(PauseReason.FullscreenApp))
+        {
+            parts.Add("Tela cheia");
+        }
+
+        if (reasons.HasFlag(PauseReason.AlwaysPauseProcess))
+        {
+            parts.Add("Lista");
+        }
+
+        if (reasons.HasFlag(PauseReason.SteamRunning))
+        {
+            parts.Add("Steam");
+        }
+
+        if (reasons.HasFlag(PauseReason.Ds4WindowsRunning))
+        {
+            parts.Add("DS4Windows");
+        }
+
+        if (reasons.HasFlag(PauseReason.SessionLocked))
+        {
+            parts.Add("Bloqueado");
+        }
+
+        if (reasons.HasFlag(PauseReason.SystemSuspended))
+        {
+            parts.Add("Suspenso");
+        }
+
+        return parts.Count > 0 ? string.Join(", ", parts) : "Pausado";
     }
 }

@@ -33,6 +33,10 @@ public sealed class DualSenseHidService : IDisposable
 
     private Settings _settings;
     private bool _manualPaused;
+    private bool _isFullscreenForeground;
+    private bool _isAlwaysPauseProcessRunning;
+    private bool _isSteamRunning;
+    private bool _isDs4WindowsRunning;
     private bool _sessionLocked;
     private bool _systemSuspended;
 
@@ -135,6 +139,8 @@ public sealed class DualSenseHidService : IDisposable
             _engine.UpdateSettings(normalized);
         }
 
+        SyncPauseStateToEngine();
+
         if (shouldRequestFullMode)
         {
             _reactivateBluetoothFullModeRequested = true;
@@ -142,6 +148,33 @@ public sealed class DualSenseHidService : IDisposable
         }
 
         NotifyStateChanged();
+    }
+
+    public void UpdateAutoPauseSignals(
+        bool isFullscreenForeground,
+        bool isAlwaysPauseProcessRunning,
+        bool isSteamRunning,
+        bool isDs4WindowsRunning)
+    {
+        PauseReason previousReasons;
+        PauseReason currentReasons;
+
+        lock (_stateLock)
+        {
+            previousReasons = ComputePauseReasonsLocked();
+            _isFullscreenForeground = isFullscreenForeground;
+            _isAlwaysPauseProcessRunning = isAlwaysPauseProcessRunning;
+            _isSteamRunning = isSteamRunning;
+            _isDs4WindowsRunning = isDs4WindowsRunning;
+            currentReasons = ComputePauseReasonsLocked();
+        }
+
+        if (previousReasons != currentReasons)
+        {
+            _logger.Info($"Estado de pausa alterado: {PauseEvaluator.FormatStatusPtBr(currentReasons)}.");
+            SyncPauseStateToEngine();
+            NotifyStateChanged();
+        }
     }
 
     public void SetManualPaused(bool paused)
@@ -353,7 +386,7 @@ public sealed class DualSenseHidService : IDisposable
 
             try
             {
-                List<(HidDevice Device, ConnectionType Connection, int MaxInputLength)> candidates = FindSupportedControllers();
+                List<(HidDevice Device, ControllerCandidate Candidate, int MaxInputLength)> candidates = FindSupportedControllers();
                 int count = candidates.Count;
 
                 if (count == 0)
@@ -365,10 +398,16 @@ public sealed class DualSenseHidService : IDisposable
                     continue;
                 }
 
-                (HidDevice device, ConnectionType connection, int maxInputLength) = candidates[0];
-                string controllerName = device.ProductID == DualSenseConstants.DualSenseEdgeProductId
-                    ? "DualSense Edge"
-                    : "DualSense";
+                ControllerCandidate[] candidateArray = new ControllerCandidate[count];
+                for (int i = 0; i < count; i++)
+                {
+                    candidateArray[i] = candidates[i].Candidate;
+                }
+
+                int selectedIndex = ControllerSelector.SelectPrimaryIndex(candidateArray);
+                (HidDevice device, ControllerCandidate selected, int maxInputLength) = candidates[selectedIndex];
+                ConnectionType connection = selected.Connection;
+                string controllerName = selected.ModelName;
 
                 if (!TryOpenShared(device, out HidStream? stream) || stream is null)
                 {
@@ -502,9 +541,9 @@ public sealed class DualSenseHidService : IDisposable
                 reportsInWindow = 0;
                 rateWindowStartTicks = Stopwatch.GetTimestamp();
 
-                if (!IsDeviceStillPresent(device.DevicePath))
+                if (ShouldSwitchActiveController(connection, device.DevicePath))
                 {
-                    _logger.Info("Controle não está mais presente na lista HID após timeout de leitura; desconectando.");
+                    _logger.Info("Controle desconectado ou nova conexão preferencial detectada após timeout de leitura; alternando.");
                     break;
                 }
 
@@ -691,9 +730,9 @@ public sealed class DualSenseHidService : IDisposable
         UpdateDisconnectedState(detectedCount: 0, alertMessage: null);
     }
 
-    private static List<(HidDevice Device, ConnectionType Connection, int MaxInputLength)> FindSupportedControllers()
+    private static List<(HidDevice Device, ControllerCandidate Candidate, int MaxInputLength)> FindSupportedControllers()
     {
-        var results = new List<(HidDevice, ConnectionType, int)>(2);
+        var results = new List<(HidDevice, ControllerCandidate, int)>(2);
 
         foreach (HidDevice device in DeviceList.Local.GetHidDevices(DualSenseConstants.VendorId))
         {
@@ -718,29 +757,33 @@ public sealed class DualSenseHidService : IDisposable
                 continue;
             }
 
-            results.Add((device, connection, maxInputLength));
+            var candidate = new ControllerCandidate(
+                device.DevicePath ?? string.Empty,
+                device.VendorID,
+                device.ProductID,
+                connection);
+            results.Add((device, candidate, maxInputLength));
         }
 
         return results;
     }
 
-    private static bool IsDeviceStillPresent(string devicePath)
+    private static bool ShouldSwitchActiveController(ConnectionType activeConnection, string activeDevicePath)
     {
         try
         {
-            foreach (HidDevice device in DeviceList.Local.GetHidDevices(DualSenseConstants.VendorId))
+            List<(HidDevice Device, ControllerCandidate Candidate, int MaxInputLength)> available = FindSupportedControllers();
+            ControllerCandidate[] candidates = new ControllerCandidate[available.Count];
+            for (int i = 0; i < available.Count; i++)
             {
-                if (string.Equals(device.DevicePath, devicePath, StringComparison.OrdinalIgnoreCase))
-                {
-                    return true;
-                }
+                candidates[i] = available[i].Candidate;
             }
 
-            return false;
+            return ControllerSelector.ShouldSwitchToBetterConnection(activeConnection, activeDevicePath, candidates);
         }
         catch
         {
-            return true;
+            return false;
         }
     }
 
@@ -872,6 +915,10 @@ public sealed class DualSenseHidService : IDisposable
     {
         var signals = new PauseSignals(
             IsManualPaused: _manualPaused,
+            IsFullscreenForeground: _isFullscreenForeground,
+            IsAlwaysPauseProcessRunning: _isAlwaysPauseProcessRunning,
+            IsSteamRunning: _isSteamRunning,
+            IsDs4WindowsRunning: _isDs4WindowsRunning,
             IsSessionLocked: _sessionLocked,
             IsSystemSuspended: _systemSuspended);
         return PauseEvaluator.Evaluate(in signals, _settings);

@@ -36,7 +36,18 @@ public sealed class ControllerStatusFormatterTests
         string btTooltip = ControllerStatusFormatter.FormatTrayTooltip(true, ConnectionType.Bluetooth, battery, PauseReason.Manual, null);
         Assert.Contains("Conectado (Bluetooth)", btTooltip, StringComparison.Ordinal);
         Assert.Contains("85%", btTooltip, StringComparison.Ordinal);
+        Assert.Contains("Manual", btTooltip, StringComparison.Ordinal);
         Assert.True(btTooltip.Length <= ControllerStatusFormatter.MaxTrayTooltipLength);
+
+        string fullscreenTooltip = ControllerStatusFormatter.FormatTrayTooltip(
+            true,
+            ConnectionType.Usb,
+            battery,
+            PauseReason.FullscreenApp | PauseReason.SteamRunning,
+            null);
+        Assert.Contains("Tela cheia", fullscreenTooltip, StringComparison.Ordinal);
+        Assert.Contains("Steam", fullscreenTooltip, StringComparison.Ordinal);
+        Assert.True(fullscreenTooltip.Length <= ControllerStatusFormatter.MaxTrayTooltipLength);
 
         string alertTooltip = ControllerStatusFormatter.FormatTrayTooltip(
             false,

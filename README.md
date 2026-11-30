@@ -1,99 +1,176 @@
 # DSTouchMouse
 
-Aplicativo de bandeja para **Windows 10/11** que transforma exclusivamente o **touchpad** do controle de PS5 (**DualSense** e **DualSense Edge**), via **Bluetooth ou USB**, em mouse — **sem instalar driver** e **sem depender da Steam**.
+Aplicativo leve de bandeja (system tray) para **Windows 10 e Windows 11 (x64)** que transforma exclusivamente o **touchpad** do controle de PS5 (**DualSense** e **DualSense Edge**), conectado por **Bluetooth ou USB**, em mouse — **sem instalar driver**, **sem depender da Steam** e **sem pedir privilégios de administrador**.
 
-O controle continua funcionando normalmente nos jogos (Steam, jogos com suporte nativo ao DualSense e DS4Windows). **Botões, analógicos e gatilhos NÃO viram mouse.**
-
-> **Status atual (`feat/app-mouse`)**: o aplicativo de bandeja do Windows está funcional — leitura real via HidSharp (USB e Bluetooth com modo completo `0x05 → 0x31`), injeção de mouse via `SendInput`, ícone de bandeja com 3 estados, janela **Configurações**, janela **Diagnóstico** com visualização 1920×1080 e gravação `.dscap` de 10 s, instância única, inicialização com o Windows, logs com rotação (`1 MB × 3`), pausa manual (menu e atalho no controle), bloqueio de sessão e reconexão após suspensão. A pausa automática por tela cheia e lista de processos (`Steam`/`DS4Windows`/`AlwaysPauseFor`) será conectada na próxima etapa.
+O controle continua funcionando normalmente nos seus jogos (Steam, jogos com suporte nativo ao DualSense e DS4Windows). **Botões, analógicos e gatilhos NÃO viram mouse.**
 
 ---
 
-## O que o projeto faz (e o que NÃO faz)
+## O que o DSTouchMouse faz (e o que NÃO faz)
 
-### Escopo
+### O que faz
 
-- Movimento de cursor com 1 dedo (sensibilidade configurável, acumulador de subpixel, filtro de tremor e aceleração opcional).
-- Toque rápido de 1 dedo (clique esquerdo) e de 2 dedos (clique direito).
-- Arrastar sem clique físico (`TapDrag`) e duplo clique natural.
-- Clique físico do touchpad com zona direita opcional (`RightClickZone`) e arrasto segurando o botão.
-- Rolagem vertical e horizontal com 2 dedos.
-- Atalho liga/desliga no próprio controle (`Mute + clique` por padrão).
-- Janela **Diagnóstico** com mapa 1920×1080 em tempo real, taxa de reports/s, contador de CRCs inválidos e gravação bruta `.dscap` (10 s) em `%LOCALAPPDATA%\DSTouchMouse\captures`.
-- Pausa manual, bloqueio de sessão e suspensão (com pausa automática em tela cheia/Steam/processos prevista para a próxima entrega).
-- Operação leve em segundo plano, sem privilégios de administrador.
+- Lê diretamente o touchpad do **DualSense** e **DualSense Edge** via HID compartilhado (USB e Bluetooth).
+- Transforma o touchpad em mouse completo (cursor, cliques por toque, clique físico por zona, arrastar com toque e rolagem com 2 dedos).
+- Pausa automaticamente em jogos em tela cheia (incluindo janela sem borda e múltiplos monitores), com Steam aberta, em jogos escolhidos por você, ao bloquear a tela ou suspender o PC.
+- Fica silencioso na bandeja do sistema com uso de CPU perto de **0%** quando o touchpad está parado.
 
-### Fora de escopo
+### O que NÃO faz
 
-- Transformar botões, analógicos ou gatilhos em mouse/teclado.
-- Macros, vibração, gatilhos adaptativos ou controle de LED.
-- Drivers de kernel, ViGEm ou ocultação de dispositivos.
+- Não remapeia analógicos, gatilhos ou botões do controle como mouse/teclado.
+- Não faz macros, perfis por jogo, vibração, gatilhos adaptativos ou controle de LED.
+- Não instala drivers de kernel, drivers virtuais (ViGEm) nem oculta o controle.
+- Não pede execução como Administrador.
 
 ---
 
-## Coexistência com Jogos e Limitações Conhecidas
+## Download e Instalação
 
-- **Modo completo no Bluetooth (`ActivateFullBluetoothMode`, padrão `true`)**: no Bluetooth, o DualSense inicia em modo simples (`0x01`), que não envia dados do touchpad. Ao ler o feature report `0x05`, o controle passa a enviar reports completos `0x31` (78 bytes) até ser desligado ou reconectado. Enquanto estiver nesse modo no Bluetooth, aplicativos antigos que leem o controle apenas como **DirectInput genérico** deixam de enxergá-lo. **Steam**, **jogos com suporte nativo** e **DS4Windows** fazem exatamente a mesma troca e continuam funcionando normalmente.
-- **Steam (`PauseWhenSteamRunning`, padrão `true`)**: quando a Steam está aberta, ela própria costuma mapear o touchpad do DualSense como mouse, o que faria o cursor se mover em dobro. Se você costuma deixar a Steam aberta o dia inteiro mas não usa o touchpad pela Steam, basta desligar `PauseWhenSteamRunning` nas configurações.
-- **DS4Windows (`PauseWhenDs4WindowsRunning`, padrão `false`)**: para usar o DSTouchMouse junto com o DS4Windows, desative o controle de mouse pelo touchpad no perfil do DS4Windows e não use modo exclusivo no DS4Windows.
-- **HidHide**: se você usa HidHide para ocultar o controle físico, adicione `DSTouchMouse.exe` à lista de aplicativos autorizados no HidHide.
-- **Atalho liga/desliga (`ToggleCombo`)**:
-  - `MuteClick` (padrão): segurar o botão **Mute** (microfone) e apertar o clique físico do touchpad.
-  - `PsClick`: segurar **PS** + clique físico do touchpad. **Aviso**: com o DS4Windows aberto, o botão PS pode abrir a Xbox Game Bar; com a Steam aberta, pode abrir a janela da Steam.
-  - `Off`: desabilita o atalho no controle.
-- **Janelas executadas como Administrador (UIPI)**: o DSTouchMouse não pede privilégios de administrador. Por isolamento de privilégios do Windows (UIPI), eventos de mouse enviados sem elevação não clicam em janelas elevadas como Administrador (por exemplo, prompts UAC ou Gerenciador de Tarefas elevado).
-- **"Aumentar precisão do ponteiro" do Windows**: como os movimentos do cursor são enviados como deslocamentos relativos (`SendInput` com `MOUSEEVENTF_MOVE`), a opção *"Aumentar precisão do ponteiro"* nas configurações do mouse do Windows também aplica aceleração adicional sobre o movimento do touchpad.
+1. Acesse a página de **[Releases](https://github.com/JowFiu/JowFiu.github.io/releases)** do repositório e baixe o arquivo **`DSTouchMouse.exe`** da versão mais recente (ex.: `v1.0.0`).
+   - O executável é **único e self-contained** (`win-x64`): você não precisa instalar o .NET nem nenhum driver.
+   - Opcionalmente, verifique a integridade usando o arquivo `DSTouchMouse.exe.sha256` publicado junto ao Release.
+2. Coloque `DSTouchMouse.exe` em uma pasta fixa de sua preferência (por exemplo, `C:\Apps\DSTouchMouse\`).
+3. Execute `DSTouchMouse.exe`. O aplicativo não abre janela principal — ele aparece diretamente como um **ícone na bandeja do sistema** (ao lado do relógio):
+   - **Verde**: controle conectado e touchpad ativo.
+   - **Âmbar**: controle conectado, touchpad pausado (passe o mouse sobre o ícone para ver o motivo).
+   - **Cinza**: controle desconectado ou aguardando atenção (ex.: HidHide ou modo exclusivo).
 
----
+### Aviso do Windows SmartScreen e Antivírus
 
-## Estrutura do Repositório
+Por ser um projeto open-source distribuído como executável independente **sem certificado pago de assinatura digital**, o Windows pode exibir a tela azul do **SmartScreen** (*"O Windows protegeu o computador"*) na primeira execução:
 
-```text
-DSTouchMouse.slnx
-├── AGENTS.md                          # Regras permanentes do projeto
-├── Directory.Build.props              # Nullable, TreatWarningsAsErrors, LangVersion latest, EnableWindowsTargeting
-├── global.json                        # Fixa SDK .NET 10.0.100 (rollForward: latestFeature)
-├── .agents/skills/                    # Especificações detalhadas por domínio
-│   ├── dualsense-hid/                 # Protocolo HID USB/BT, CRC-32 e vetores de teste (reference.md)
-│   ├── touchpad-gestures/             # Regras e testes de aceitação do GestureEngine
-│   ├── windows-mouse-input/           # SendInput x64 via LibraryImport e limitações do Windows
-│   └── windows-tray-app/              # Bandeja WinForms, Mutex, HKCU Run, regras de pausa e publish win-x64
-├── .github/workflows/ci.yml           # CI no Windows (build + Core/App tests) e Linux (cross-build + Core tests)
-├── src/
-│   ├── DSTouchMouse.Core/             # net10.0 — protocolo, gestos, captura .dscap, logs, pausa e configurações
-│   └── DSTouchMouse.App/              # net10.0-windows — bandeja WinForms, HidSharp 2.6.4, SendInput, Configurações e Diagnóstico
-└── tests/
-    ├── captures/                      # Capturas .dscap reproduzidas automaticamente nos testes do Core
-    ├── DSTouchMouse.Core.Tests/       # xUnit (roda em Linux e Windows)
-    └── DSTouchMouse.App.Tests/        # xUnit net10.0-windows (roda no CI Windows)
-```
+1. Clique em **"Mais informações"**.
+2. Clique em **"Executar assim mesmo"**.
+
+Alguns antivírus também podem exibir um alerta preventivo (falso positivo) por o `.exe` empacotar o runtime do .NET em arquivo único. Se preferir, você pode inspecionar todo o código-fonte deste repositório e compilar o executável localmente com `dotnet publish`.
 
 ---
 
-## Arquivos locais no Windows
+## Gestos do Touchpad
 
-- **Configurações**: `%APPDATA%\DSTouchMouse\settings.json`
-- **Logs** (rotação `1 MB × 3`): `%LOCALAPPDATA%\DSTouchMouse\logs`
-- **Capturas `.dscap`**: `%LOCALAPPDATA%\DSTouchMouse\captures`
+| Gesto | Ação no mouse |
+| --- | --- |
+| **Arrastar com 1 dedo** | Move o cursor (com acumulador de subpixel e filtro de tremor). |
+| **Toque rápido com 1 dedo** (até 180 ms) | Clique esquerdo imediato ao soltar o dedo. |
+| **Toque rápido com 2 dedos** | Clique direito. |
+| **Arrastar com toque (`TapDrag`)** | Dê um toque rápido e, em até 250 ms, encoste o dedo novamente segurando (> 180 ms) ou deslizando (> 30 unidades) para arrastar janelas/arquivos sem apertar o clique físico; solte o dedo para largar. |
+| **Duplo clique** | Dois toques rápidos seguidos em até 250 ms. |
+| **Clique físico (metade esquerda)** | Botão esquerdo (segure para arrastar). |
+| **Clique físico (metade direita)** | Botão direito (quando *Zona de clique direito* estiver ligada; segure para arrastar). |
+| **Arrastar com 2 dedos juntos** | Rolagem vertical e horizontal (o cursor não se move durante a rolagem). |
+| **Segurar Mute (microfone) + clique físico do touchpad** | **Pausa / reativa** o touchpad sem gerar clique de mouse e sem abrir nenhum programa. |
+
+> **Dica**: apertar o clique físico do touchpad nunca dispara um clique extra por toque ao soltar o dedo.
 
 ---
 
-## Como Compilar, Executar e Publicar
+## Configurações
 
-Pré-requisito: **.NET 10 SDK** (`10.0.100` ou mais recente na linha `10.0.x`).
+Clique com o botão direito no ícone da bandeja e escolha **Configurações...** (ou dê duplo clique no ícone). Todas as opções são aplicadas na hora e salvas automaticamente em `%APPDATA%\DSTouchMouse\settings.json`:
+
+- **Cursor e rolagem**:
+  - **Sensibilidade** (`0,20` a `3,00`, padrão `1,00`).
+  - **Aceleração** (`0,00` desligada até `2,00`).
+  - **Velocidade da rolagem** (`0,20` a `3,00`, padrão `1,00`) e **Inverter direção da rolagem**.
+- **Toques e cliques**:
+  - **Toque rápido para clicar** (padrão ligado).
+  - **Arrastar com toque (`TapDrag`)** (padrão ligado).
+  - **Zona de clique direito** na metade direita do touchpad (padrão ligado).
+- **Atalho liga/desliga no controle**:
+  - **Mute + clique do touchpad** (padrão recomendado), **PS + clique** ou **Nenhum**.
+- **Pausa automática**:
+  - **Pausar em jogos/apps em tela cheia em primeiro plano** (padrão ligado — detecta tela cheia exclusiva, janela sem borda e múltiplos monitores, ignorando área de trabalho, Explorer e o próprio app).
+  - **Pausar enquanto a Steam estiver aberta** (padrão ligado).
+  - **Pausar enquanto o DS4Windows estiver aberto** (padrão desligado).
+  - **Lista de executáveis (`AlwaysPauseFor`)**: adicione manualmente (ex.: `EldenRing.exe`) ou clique em **"Adicionar o jogo em primeiro plano agora"** e alterne para a janela do jogo — o `.exe` ativo é capturado automaticamente após **5 segundos**.
+- **Bluetooth e sistema**:
+  - **Ativar modo completo no Bluetooth (`0x05 → 0x31`)** (padrão ligado).
+  - **Iniciar com o Windows** (via `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, sem administrador).
+
+---
+
+## Usando com Steam
+
+Por padrão, a opção **"Pausar enquanto a Steam estiver aberta"** vem **ligada**. O motivo é simples: quando a Steam está aberta, o *layout de área de trabalho* da própria Steam costuma transformar o touchpad do DualSense em mouse — se ambos ficarem ativos ao mesmo tempo, o cursor anda em dobro e os cliques saem duplicados.
+
+Se você deixa a Steam aberta o dia todo mas prefere usar o **DSTouchMouse** no touchpad, escolha uma das opções abaixo:
+
+1. **Desative o layout de área de trabalho na Steam** (*Steam → Configurações → Controle → Layout da área de trabalho → Editar / Desativar o touchpad como mouse*) **e** desmarque **"Pausar enquanto a Steam estiver aberta"** nas Configurações do DSTouchMouse; **ou**
+2. Mantenha a opção ligada para o DSTouchMouse pausar automaticamente sempre que a Steam estiver aberta e voltar assim que você fechar a Steam.
+
+---
+
+## Usando com DS4Windows e HidHide
+
+O DSTouchMouse foi projetado para conviver com **DS4Windows** e **HidHide** sem conflitos:
+
+1. **HidHide**: se você usa HidHide para ocultar o controle físico DualSense, abra o *HidHide Configuration Client*, vá na aba **Applications** e adicione o **`DSTouchMouse.exe`**. Sem isso, o DSTouchMouse mostrará na bandeja: *"Controle oculto pelo HidHide: adicione DSTouchMouse.exe na lista de aplicativos do HidHide"*.
+2. **DS4Windows — touchpad**: no perfil usado pelo seu DualSense no DS4Windows, na aba **Touchpad**, altere o modo de saída do touchpad para **Passthrough** ou **Disabled** (desligue o mouse pelo touchpad no DS4Windows) para não duplicar movimentos/cliques.
+3. **DS4Windows — não use modo exclusivo**: mantenha o acesso compartilhado (desative opções de modo exclusivo / *Hide DS4 Controller* legado; use o HidHide com `DSTouchMouse.exe` liberado se precisar evitar entrada dupla nos jogos). Caso outro programa abra o controle em modo exclusivo, o DSTouchMouse exibirá aviso e tentará reconectar a cada 5 s.
+4. **Por que o atalho padrão é `Mute + clique` e não usa o botão `PS`**: com o DS4Windows aberto, o botão **PS** costuma acionar o botão Guide do Xbox e abrir a **Xbox Game Bar**; com a Steam aberta, o botão **PS** pode trazer a janela da **Steam** ou o modo Big Picture para a frente. O botão **Mute** (microfone) evita esse conflito.
+
+---
+
+## Limitações Conhecidas
+
+### Bluetooth e jogos que usam DirectInput genérico
+
+Por padrão, quando o DualSense conecta via Bluetooth no Windows, ele inicia no **modo simples (`0x01`)**, que **não envia dados do touchpad**. Para ler o touchpad, o DSTouchMouse lê o feature report `0x05`, ativando o **modo completo (`0x31`)** — exatamente o mesmo procedimento feito por Steam, DS4Windows e jogos com suporte nativo ao DualSense.
+
+- **Consequência**: enquanto o controle permanecer nesse modo no Bluetooth, jogos ou aplicativos antigos que leem o controle apenas como **DirectInput genérico** deixam de enxergá-lo no Bluetooth.
+- **Como resolver**:
+  1. Para usar um jogo antigo DirectInput no Bluetooth: desligue e ligue o controle novamente (segure **PS** por ~10 s para desligar; ele volta em modo simples ao reconectar) **e** desmarque **"Ativar modo completo no Bluetooth"** nas Configurações do DSTouchMouse (ou conecte o controle por **USB**, que já oferece o touchpad no report padrão `0x01`).
+  2. Steam, DS4Windows e jogos modernos com suporte nativo ao DualSense continuam funcionando normalmente no modo completo.
+
+### Janelas executadas como Administrador (UIPI)
+
+O DSTouchMouse **não pede nem exige privilégios de administrador**. Por segurança do Windows (**UIPI** — *User Interface Privilege Isolation*), eventos de mouse enviados por aplicativos comuns são bloqueados quando o cursor está sobre janelas elevadas como Administrador (ex.: prompts UAC, Gerenciador de Tarefas elevado ou instaladores elevados). Nesses momentos, use o mouse físico ou touchpad do notebook.
+
+### "Aumentar precisão do ponteiro" do Windows
+
+Como o DSTouchMouse envia movimentos relativos via `SendInput` (`MOUSEEVENTF_MOVE`), a opção nativa do Windows **"Aumentar precisão do ponteiro"** (*Configurações do Mouse → Opções do ponteiro*) também aplica a curva de aceleração do Windows sobre o touchpad. Se quiser resposta totalmente linear, desative essa opção no Windows ou ajuste a sensibilidade nas Configurações do DSTouchMouse.
+
+---
+
+## Diagnóstico e Relato de Problemas
+
+Clique com o botão direito no ícone da bandeja e abra **Diagnóstico...** para ver em tempo real: conexão, quantidade de controles detectados, Report ID (`0x01` / `0x31`), taxa de reports/s, contador de CRCs inválidos, mapa `1920 × 1080` dos toques, botões PS/Mute/Clique, bateria, motivos de pausa e versão do app.
+
+Se encontrar qualquer comportamento inesperado:
+
+1. Clique em **"Gravar 10 s"** no Diagnóstico enquanto reproduz o problema.
+2. O arquivo bruto `.dscap` será salvo em `%LOCALAPPDATA%\DSTouchMouse\captures`.
+3. Abra uma issue anexando esse arquivo `.dscap` e o log mais recente de `%LOCALAPPDATA%\DSTouchMouse\logs` (menu da bandeja → **Abrir pasta de logs**).
+
+---
+
+## Como Desinstalar
+
+O DSTouchMouse não cria serviços nem drivers no Windows. Para remover completamente:
+
+1. No menu da bandeja, desmarque **"Iniciar com o Windows"** (remove a entrada em `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
+2. Clique em **"Sair"** no menu da bandeja.
+3. Apague o arquivo **`DSTouchMouse.exe`**.
+4. Apague as pastas de configurações, logs e capturas:
+   - `%APPDATA%\DSTouchMouse`
+   - `%LOCALAPPDATA%\DSTouchMouse`
+
+---
+
+## Compilando a partir do Código-Fonte
+
+Pré-requisito: **.NET 10 SDK** (`10.0.100` ou superior na linha `10.0.x`).
 
 ```bash
-# Restaurar e compilar toda a solução em Release (sem warnings)
+# Restaurar e compilar em Release (sem warnings)
 dotnet restore DSTouchMouse.slnx
 dotnet build DSTouchMouse.slnx -c Release --no-restore
 
-# Rodar os testes do Core (Linux ou Windows)
+# Rodar testes do Core (Linux ou Windows)
 dotnet test tests/DSTouchMouse.Core.Tests/DSTouchMouse.Core.Tests.csproj -c Release --no-build
 
 # No Windows, rodar toda a suíte (Core + App)
 dotnet test DSTouchMouse.slnx -c Release --no-build
-
-# No Windows, executar o app na bandeja
-dotnet run --project src/DSTouchMouse.App/DSTouchMouse.App.csproj -c Release
 
 # No Windows, publicar executável único self-contained (win-x64)
 dotnet publish src/DSTouchMouse.App/DSTouchMouse.App.csproj -c Release -p:PublishProfile=win-x64
@@ -103,6 +180,6 @@ dotnet publish src/DSTouchMouse.App/DSTouchMouse.App.csproj -c Release -p:Publis
 
 ## Créditos e Licenças
 
-- **[HidSharp](https://www.zer7.com/software/hidsharp)** (Apache-2.0) — biblioteca HID usada no aplicativo Windows.
-- **[SDL](https://www.libsdl.org/)** (zlib) — referência permissiva de protocolo HID quando aplicável.
-- Referências de estudo de protocolo: documentação pública do DualSense, `hid-playstation` (GPL-2.0) e `DS4Windows` (GPL-3.0) consultados **apenas para leitura do formato HID**, sem cópia de código.
+- **[HidSharp](https://www.zer7.com/software/hidsharp)** (Apache-2.0) — comunicação HID compartilhada no Windows.
+- **[SDL](https://www.libsdl.org/)** (zlib) — referência permissiva de dispositivos e protocolo HID.
+- **Protocolo HID DualSense / DualSense Edge**: implementado de forma independente com base na documentação pública do protocolo HID e do driver Linux **`hid-playstation`** (consultado apenas para compreensão de offsets e CRC-32, **sem cópia de código GPL**).

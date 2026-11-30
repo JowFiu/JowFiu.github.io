@@ -46,12 +46,28 @@ public static class SettingsStore
         catch (Exception ex) when (ex is JsonException or NotSupportedException or FormatException)
         {
             string backupPath = $"{filePath}.bak";
-            File.Move(filePath, backupPath, overwrite: true);
+            string? savedBackup = null;
+            try
+            {
+                File.Move(filePath, backupPath, overwrite: true);
+                savedBackup = backupPath;
+            }
+            catch
+            {
+                // Sem permissão ou arquivo bloqueado: segue com padrões sem encerrar o app.
+            }
 
+            string warning = savedBackup is not null
+                ? $"O arquivo de configurações estava corrompido. Um backup foi salvo em \"{savedBackup}\" e as configurações padrão foram restauradas."
+                : "O arquivo de configurações estava corrompido e não pôde ser renomeado para .bak. As configurações padrão foram restauradas.";
+
+            return new SettingsLoadResult(Settings.Default, true, savedBackup, warning);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
             string warning =
-                $"O arquivo de configurações estava corrompido. Um backup foi salvo em \"{backupPath}\" e as configurações padrão foram restauradas.";
-
-            return new SettingsLoadResult(Settings.Default, true, backupPath, warning);
+                $"Não foi possível ler o arquivo de configurações ({ex.Message}). As configurações padrão foram carregadas.";
+            return new SettingsLoadResult(Settings.Default, true, null, warning);
         }
     }
 

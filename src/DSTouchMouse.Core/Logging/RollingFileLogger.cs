@@ -44,6 +44,10 @@ public sealed class RollingFileLogger
 
     public string CurrentLogFilePath => Path.Combine(_logDirectory, _baseFileName);
 
+    public bool HasWriteError { get; private set; }
+
+    public string? LastWriteError { get; private set; }
+
     public void Info(string message) => Write("INFO", message, null);
 
     public void Warn(string message) => Write("AVISO", message, null);
@@ -77,10 +81,14 @@ public sealed class RollingFileLogger
 
                 using FileStream stream = new(currentPath, FileMode.Append, FileAccess.Write, FileShare.Read);
                 stream.Write(payload, 0, payload.Length);
+                HasWriteError = false;
+                LastWriteError = null;
             }
-            catch
+            catch (Exception ex)
             {
-                // Nunca encerrar o aplicativo por falha de escrita de log.
+                // Nunca encerrar o aplicativo por falha de escrita ou falta de permissão na pasta de logs.
+                HasWriteError = true;
+                LastWriteError = ex.Message;
             }
         }
     }
