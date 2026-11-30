@@ -30,6 +30,7 @@ internal sealed class SettingsForm : Form
     private readonly RadioButton _toggleMuteRadio;
     private readonly RadioButton _togglePsRadio;
     private readonly RadioButton _toggleOffRadio;
+    private readonly CheckBox _virtualKeyboardShortcutCheck;
 
     private readonly CheckBox _fullBluetoothCheck;
     private readonly CheckBox _startWithWindowsCheck;
@@ -152,19 +153,19 @@ internal sealed class SettingsForm : Form
         gesturesGroup.Controls.Add(gesturesLayout);
         content.Controls.Add(gesturesGroup);
 
-        // --- Atalho liga/desliga ---
-        var toggleGroup = CreateGroupBox("Atalho liga/desliga no controle");
+        // --- Atalhos no controle ---
+        var toggleGroup = CreateGroupBox("Atalhos no controle");
         var toggleLayout = CreateVerticalFlow();
 
         _toggleMuteRadio = new RadioButton
         {
-            Text = "Mute (microfone) + clique do touchpad (padrão)",
+            Text = "Pausar/reativar: Mute (microfone) + clique do touchpad (padrão)",
             AutoSize = true,
             Margin = new Padding(3, 2, 3, 3),
         };
         _togglePsRadio = new RadioButton
         {
-            Text = "Botão PS + clique do touchpad",
+            Text = "Pausar/reativar: Botão PS + clique do touchpad",
             AutoSize = true,
             Margin = new Padding(3, 2, 3, 1),
         };
@@ -172,15 +173,26 @@ internal sealed class SettingsForm : Form
             "Aviso: com o DS4Windows aberto o botão PS pode abrir a Xbox Game Bar e, com a Steam aberta, pode abrir a Steam.");
         _toggleOffRadio = new RadioButton
         {
-            Text = "Nenhum (desativar atalho no controle)",
+            Text = "Pausar/reativar: Nenhum (desativar atalho liga/desliga)",
             AutoSize = true,
-            Margin = new Padding(3, 4, 3, 2),
+            Margin = new Padding(3, 4, 3, 6),
         };
+
+        _virtualKeyboardShortcutCheck = new CheckBox
+        {
+            Text = "Atalho R1 + L1 + Quadrado + X para abrir/fechar teclado virtual",
+            AutoSize = true,
+            Margin = new Padding(3, 4, 3, 1),
+        };
+        var virtualKeyboardNote = CreateNoteLabel(
+            "Abre e fecha o Teclado Virtual Touch do Windows (permite clicar nas teclas com o touchpad sem administrador). Ignorado quando pausado.");
 
         toggleLayout.Controls.Add(_toggleMuteRadio);
         toggleLayout.Controls.Add(_togglePsRadio);
         toggleLayout.Controls.Add(psWarningLabel);
         toggleLayout.Controls.Add(_toggleOffRadio);
+        toggleLayout.Controls.Add(_virtualKeyboardShortcutCheck);
+        toggleLayout.Controls.Add(virtualKeyboardNote);
         toggleGroup.Controls.Add(toggleLayout);
         content.Controls.Add(toggleGroup);
 
@@ -392,6 +404,7 @@ internal sealed class SettingsForm : Form
             _toggleMuteRadio.Checked = _currentSettings.ToggleCombo == ToggleCombo.MuteClick;
             _togglePsRadio.Checked = _currentSettings.ToggleCombo == ToggleCombo.PsClick;
             _toggleOffRadio.Checked = _currentSettings.ToggleCombo == ToggleCombo.Off;
+            _virtualKeyboardShortcutCheck.Checked = _currentSettings.VirtualKeyboardShortcut;
 
             _pauseInFullscreenCheck.Checked = _currentSettings.PauseInFullscreen;
             _pauseWhenSteamCheck.Checked = _currentSettings.PauseWhenSteamRunning;
@@ -422,6 +435,7 @@ internal sealed class SettingsForm : Form
         _toggleMuteRadio.CheckedChanged += OnControlChanged;
         _togglePsRadio.CheckedChanged += OnControlChanged;
         _toggleOffRadio.CheckedChanged += OnControlChanged;
+        _virtualKeyboardShortcutCheck.CheckedChanged += OnControlChanged;
         _pauseInFullscreenCheck.CheckedChanged += OnControlChanged;
         _pauseWhenSteamCheck.CheckedChanged += OnControlChanged;
         _pauseWhenDs4WindowsCheck.CheckedChanged += OnControlChanged;
@@ -464,6 +478,7 @@ internal sealed class SettingsForm : Form
             TapDrag = _tapDragCheck.Checked,
             RightClickZone = _rightClickZoneCheck.Checked,
             ToggleCombo = combo,
+            VirtualKeyboardShortcut = _virtualKeyboardShortcutCheck.Checked,
             PauseInFullscreen = _pauseInFullscreenCheck.Checked,
             PauseWhenSteamRunning = _pauseWhenSteamCheck.Checked,
             PauseWhenDs4WindowsRunning = _pauseWhenDs4WindowsCheck.Checked,

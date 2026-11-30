@@ -98,6 +98,7 @@ public sealed class SendInputMouseTests
         GestureAction[] actions =
         [
             GestureAction.ToggleRequested(),
+            GestureAction.VirtualKeyboardToggleRequested(),
             GestureAction.Move(0, 0),
             GestureAction.VerticalScroll(0),
             GestureAction.HorizontalScroll(0),
