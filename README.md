@@ -4,7 +4,7 @@ Aplicativo de bandeja para **Windows 10/11** que transforma exclusivamente o **t
 
 O controle continua funcionando normalmente nos jogos (Steam, jogos com suporte nativo ao DualSense e DS4Windows). **Botões, analógicos e gatilhos NÃO viram mouse.**
 
-> **Status atual (Fundação / Core)**: esta entrega contém a arquitetura do repositório, as especificações permanentes (`AGENTS.md` e `.agents/skills/`), o CI no GitHub Actions (Windows e Linux), o parser do protocolo HID (`DualSenseReportParser`), o motor de gestos sem alocação (`GestureEngine`), as configurações versionadas (`Settings` / `SettingsStore`), as regras de pausa (`PauseEvaluator`) e a suíte de testes unitários do Core. A interface na bandeja, a leitura real via HidSharp e a injeção de mouse via `SendInput` ainda não foram implementadas.
+> **Status atual (`feat/app-mouse`)**: o aplicativo de bandeja do Windows está funcional — leitura real via HidSharp (USB e Bluetooth com modo completo `0x05 → 0x31`), injeção de mouse via `SendInput`, ícone de bandeja com 3 estados, janela **Configurações**, janela **Diagnóstico** com visualização 1920×1080 e gravação `.dscap` de 10 s, instância única, inicialização com o Windows, logs com rotação (`1 MB × 3`), pausa manual (menu e atalho no controle), bloqueio de sessão e reconexão após suspensão. A pausa automática por tela cheia e lista de processos (`Steam`/`DS4Windows`/`AlwaysPauseFor`) será conectada na próxima etapa.
 
 ---
 
@@ -18,7 +18,8 @@ O controle continua funcionando normalmente nos jogos (Steam, jogos com suporte 
 - Clique físico do touchpad com zona direita opcional (`RightClickZone`) e arrasto segurando o botão.
 - Rolagem vertical e horizontal com 2 dedos.
 - Atalho liga/desliga no próprio controle (`Mute + clique` por padrão).
-- Pausa automática em tela cheia, bloqueio de sessão, suspensão, Steam aberta ou processos definidos pelo usuário.
+- Janela **Diagnóstico** com mapa 1920×1080 em tempo real, taxa de reports/s, contador de CRCs inválidos e gravação bruta `.dscap` (10 s) em `%LOCALAPPDATA%\DSTouchMouse\captures`.
+- Pausa manual, bloqueio de sessão e suspensão (com pausa automática em tela cheia/Steam/processos prevista para a próxima entrega).
 - Operação leve em segundo plano, sem privilégios de administrador.
 
 ### Fora de escopo
@@ -58,16 +59,25 @@ DSTouchMouse.slnx
 │   └── windows-tray-app/              # Bandeja WinForms, Mutex, HKCU Run, regras de pausa e publish win-x64
 ├── .github/workflows/ci.yml           # CI no Windows (build + Core/App tests) e Linux (cross-build + Core tests)
 ├── src/
-│   ├── DSTouchMouse.Core/             # net10.0 — protocolo, gestos, pausa e configurações (sem API Windows)
-│   └── DSTouchMouse.App/              # net10.0-windows — WinForms, HidSharp 2.6.4 (fundação sem UI ainda)
+│   ├── DSTouchMouse.Core/             # net10.0 — protocolo, gestos, captura .dscap, logs, pausa e configurações
+│   └── DSTouchMouse.App/              # net10.0-windows — bandeja WinForms, HidSharp 2.6.4, SendInput, Configurações e Diagnóstico
 └── tests/
+    ├── captures/                      # Capturas .dscap reproduzidas automaticamente nos testes do Core
     ├── DSTouchMouse.Core.Tests/       # xUnit (roda em Linux e Windows)
     └── DSTouchMouse.App.Tests/        # xUnit net10.0-windows (roda no CI Windows)
 ```
 
 ---
 
-## Como Compilar e Testar
+## Arquivos locais no Windows
+
+- **Configurações**: `%APPDATA%\DSTouchMouse\settings.json`
+- **Logs** (rotação `1 MB × 3`): `%LOCALAPPDATA%\DSTouchMouse\logs`
+- **Capturas `.dscap`**: `%LOCALAPPDATA%\DSTouchMouse\captures`
+
+---
+
+## Como Compilar, Executar e Publicar
 
 Pré-requisito: **.NET 10 SDK** (`10.0.100` ou mais recente na linha `10.0.x`).
 
@@ -81,6 +91,12 @@ dotnet test tests/DSTouchMouse.Core.Tests/DSTouchMouse.Core.Tests.csproj -c Rele
 
 # No Windows, rodar toda a suíte (Core + App)
 dotnet test DSTouchMouse.slnx -c Release --no-build
+
+# No Windows, executar o app na bandeja
+dotnet run --project src/DSTouchMouse.App/DSTouchMouse.App.csproj -c Release
+
+# No Windows, publicar executável único self-contained (win-x64)
+dotnet publish src/DSTouchMouse.App/DSTouchMouse.App.csproj -c Release -p:PublishProfile=win-x64
 ```
 
 ---

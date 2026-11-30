@@ -5,7 +5,14 @@
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>DSTouchMouse.App</RootNamespace>
     <AssemblyName>DSTouchMouse</AssemblyName>
+    <Version>0.2.0</Version>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
   </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DSTouchMouse.App.Tests" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="HidSharp" Version="2.6.4" />
