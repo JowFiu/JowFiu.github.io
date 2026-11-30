@@ -21,12 +21,19 @@ internal static class DualSenseReportBuilder
         bool mute = false,
         byte batteryLevel = 5,
         byte chargeState = 0,
-        byte counter = 0)
+        byte counter = 0,
+        bool square = false,
+        bool cross = false,
+        bool l1 = false,
+        bool r1 = false)
     {
         byte[] buf = new byte[DualSenseConstants.UsbInputReportLength];
         buf[0] = DualSenseConstants.UsbInputReportId;
         buf[DualSenseConstants.UsbPayloadOffset + DualSenseConstants.CounterPayloadOffset] = counter;
-        buf[DualSenseConstants.UsbPayloadOffset + DualSenseConstants.Buttons0PayloadOffset] = 0x08;
+        buf[DualSenseConstants.UsbPayloadOffset + DualSenseConstants.Buttons0PayloadOffset] =
+            EncodeButtons0(square, cross);
+        buf[DualSenseConstants.UsbPayloadOffset + DualSenseConstants.Buttons1PayloadOffset] =
+            EncodeButtons1(l1, r1);
         buf[DualSenseConstants.UsbPayloadOffset + DualSenseConstants.Buttons2PayloadOffset] =
             EncodeButtons2(ps, touchpadClick, mute);
 
@@ -60,13 +67,20 @@ internal static class DualSenseReportBuilder
         byte chargeState = 0,
         byte counter = 0,
         byte sequenceTag = 0x02,
-        bool corruptCrc = false)
+        bool corruptCrc = false,
+        bool square = false,
+        bool cross = false,
+        bool l1 = false,
+        bool r1 = false)
     {
         byte[] buf = new byte[DualSenseConstants.BluetoothInputReportLength];
         buf[0] = DualSenseConstants.BluetoothFullInputReportId;
         buf[1] = sequenceTag;
         buf[DualSenseConstants.BluetoothPayloadOffset + DualSenseConstants.CounterPayloadOffset] = counter;
-        buf[DualSenseConstants.BluetoothPayloadOffset + DualSenseConstants.Buttons0PayloadOffset] = 0x08;
+        buf[DualSenseConstants.BluetoothPayloadOffset + DualSenseConstants.Buttons0PayloadOffset] =
+            EncodeButtons0(square, cross);
+        buf[DualSenseConstants.BluetoothPayloadOffset + DualSenseConstants.Buttons1PayloadOffset] =
+            EncodeButtons1(l1, r1);
         buf[DualSenseConstants.BluetoothPayloadOffset + DualSenseConstants.Buttons2PayloadOffset] =
             EncodeButtons2(ps, touchpadClick, mute);
 
@@ -102,6 +116,38 @@ internal static class DualSenseReportBuilder
         byte[] buf = new byte[bufferLength];
         buf[0] = DualSenseConstants.BluetoothSimpleInputReportId;
         return buf;
+    }
+
+    private static byte EncodeButtons0(bool square, bool cross)
+    {
+        byte value = 0x08; // Hat neutral
+        if (square)
+        {
+            value |= DualSenseConstants.SquareButtonMask;
+        }
+
+        if (cross)
+        {
+            value |= DualSenseConstants.CrossButtonMask;
+        }
+
+        return value;
+    }
+
+    private static byte EncodeButtons1(bool l1, bool r1)
+    {
+        byte value = 0;
+        if (l1)
+        {
+            value |= DualSenseConstants.L1ButtonMask;
+        }
+
+        if (r1)
+        {
+            value |= DualSenseConstants.R1ButtonMask;
+        }
+
+        return value;
     }
 
     private static byte EncodeButtons2(bool ps, bool touchpadClick, bool mute)

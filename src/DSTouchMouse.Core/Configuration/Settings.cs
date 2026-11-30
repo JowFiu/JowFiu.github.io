@@ -38,6 +38,8 @@ public sealed record Settings
 
     public ToggleCombo ToggleCombo { get; init; } = ToggleCombo.MuteClick;
 
+    public bool VirtualKeyboardShortcut { get; init; } = true;
+
     public bool StartWithWindows { get; init; }
 
     public bool PauseInFullscreen { get; init; } = true;

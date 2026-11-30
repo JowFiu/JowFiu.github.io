@@ -20,6 +20,7 @@ public sealed class SettingsTests
         Assert.Equal(1.0, defaults.ScrollSpeed);
         Assert.False(defaults.ScrollInvert);
         Assert.Equal(ToggleCombo.MuteClick, defaults.ToggleCombo);
+        Assert.True(defaults.VirtualKeyboardShortcut);
         Assert.False(defaults.StartWithWindows);
         Assert.True(defaults.PauseInFullscreen);
         Assert.Empty(defaults.AlwaysPauseFor);
@@ -59,6 +60,7 @@ public sealed class SettingsTests
             Acceleration = 0.5,
             ScrollInvert = true,
             ToggleCombo = ToggleCombo.PsClick,
+            VirtualKeyboardShortcut = false,
             AlwaysPauseFor = ["retroarch.exe"],
             PauseWhenSteamRunning = false,
             PauseWhenDs4WindowsRunning = true,
@@ -67,6 +69,7 @@ public sealed class SettingsTests
         string json = SettingsStore.Serialize(original);
         Assert.Contains("\"Version\": 1", json, StringComparison.Ordinal);
         Assert.Contains("\"PsClick\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"VirtualKeyboardShortcut\": false", json, StringComparison.Ordinal);
 
         Settings restored = SettingsStore.Deserialize(json);
         Assert.Equal(original.Version, restored.Version);
@@ -74,9 +77,27 @@ public sealed class SettingsTests
         Assert.Equal(original.Acceleration, restored.Acceleration);
         Assert.Equal(original.ScrollInvert, restored.ScrollInvert);
         Assert.Equal(original.ToggleCombo, restored.ToggleCombo);
+        Assert.Equal(original.VirtualKeyboardShortcut, restored.VirtualKeyboardShortcut);
         Assert.Equal(original.AlwaysPauseFor, restored.AlwaysPauseFor);
         Assert.Equal(original.PauseWhenSteamRunning, restored.PauseWhenSteamRunning);
         Assert.Equal(original.PauseWhenDs4WindowsRunning, restored.PauseWhenDs4WindowsRunning);
+    }
+
+    [Fact]
+    public void Deserialize_LegacyV100JsonWithoutVirtualKeyboardShortcut_DefaultsToTrue()
+    {
+        const string legacyJson = """
+            {
+              "Version": 1,
+              "Sensitivity": 1.25,
+              "ToggleCombo": "MuteClick"
+            }
+            """;
+
+        Settings restored = SettingsStore.Deserialize(legacyJson);
+
+        Assert.Equal(1.25, restored.Sensitivity);
+        Assert.True(restored.VirtualKeyboardShortcut);
     }
 
     [Fact]

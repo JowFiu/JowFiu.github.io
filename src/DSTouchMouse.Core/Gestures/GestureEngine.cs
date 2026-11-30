@@ -47,6 +47,10 @@ public sealed class GestureEngine
     private bool _ignoreTouch1UntilLift;
     private byte _ignoredTouch1Id;
 
+    // Virtual keyboard shortcut tracking (R1 + L1 + Square + Cross)
+    private bool _lastRawVirtualKeyboardChordHeld;
+    private bool _virtualKeyboardComboLatched;
+
     // Active touch-cycle state
     private bool _cycleActive;
     private bool _hadTwoFingersInCycle;
@@ -186,6 +190,9 @@ public sealed class GestureEngine
         _ignoreTouch1UntilLift = false;
         _ignoredTouch1Id = 0;
 
+        _lastRawVirtualKeyboardChordHeld = false;
+        _virtualKeyboardComboLatched = false;
+
         return count;
     }
 
@@ -193,11 +200,19 @@ public sealed class GestureEngine
     {
         int count = 0;
 
-        // Track raw touch state on every frame so unpausing knows which fingers were already touching.
+        // Track raw touch and chord state on every frame so unpausing knows what was already held.
         _lastRawTouch0Active = frame.Touch0.IsActive;
         _lastRawTouch0Id = frame.Touch0.TrackingId;
         _lastRawTouch1Active = frame.Touch1.IsActive;
         _lastRawTouch1Id = frame.Touch1.TrackingId;
+
+        bool vkAllHeld = frame.L1Button && frame.R1Button && frame.SquareButton && frame.CrossButton;
+        bool vkAnyHeld = frame.L1Button || frame.R1Button || frame.SquareButton || frame.CrossButton;
+        _lastRawVirtualKeyboardChordHeld = vkAllHeld;
+        if (!vkAnyHeld)
+        {
+            _virtualKeyboardComboLatched = false;
+        }
 
         bool clickPressedNow = frame.TouchpadClick;
         bool clickRisingEdge = clickPressedNow && !_prevTouchpadClick;
@@ -249,6 +264,15 @@ public sealed class GestureEngine
             }
 
             return count;
+        }
+
+        if (vkAllHeld && !_virtualKeyboardComboLatched)
+        {
+            _virtualKeyboardComboLatched = true;
+            if (_settings.VirtualKeyboardShortcut)
+            {
+                Emit(output, ref count, GestureAction.VirtualKeyboardToggleRequested());
+            }
         }
 
         // Filter out fingers that were already resting on the touchpad when unpausing.
@@ -748,6 +772,7 @@ public sealed class GestureEngine
         }
 
         _suppressPhysicalClickUntilRelease = _prevTouchpadClick;
+        _virtualKeyboardComboLatched = _lastRawVirtualKeyboardChordHeld;
     }
 
     private static TouchPoint FilterResumedTouch(TouchPoint touch, ref bool ignoreUntilLift, byte ignoredId)

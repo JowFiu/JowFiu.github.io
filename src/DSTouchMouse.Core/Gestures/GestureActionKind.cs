@@ -8,4 +8,5 @@ public enum GestureActionKind
     VerticalScroll = 3,
     HorizontalScroll = 4,
     ToggleRequested = 5,
+    VirtualKeyboardToggleRequested = 6,
 }

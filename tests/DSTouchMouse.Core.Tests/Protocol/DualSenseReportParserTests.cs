@@ -162,6 +162,55 @@ public sealed class DualSenseReportParserTests
     }
 
     [Theory]
+    [InlineData(ConnectionType.Usb, true, false, false, false)]
+    [InlineData(ConnectionType.Usb, false, true, false, false)]
+    [InlineData(ConnectionType.Usb, false, false, true, false)]
+    [InlineData(ConnectionType.Usb, false, false, false, true)]
+    [InlineData(ConnectionType.Usb, true, true, true, true)]
+    [InlineData(ConnectionType.Bluetooth, true, false, false, false)]
+    [InlineData(ConnectionType.Bluetooth, false, true, false, false)]
+    [InlineData(ConnectionType.Bluetooth, false, false, true, false)]
+    [InlineData(ConnectionType.Bluetooth, false, false, false, true)]
+    [InlineData(ConnectionType.Bluetooth, true, true, true, true)]
+    public void TryParse_VirtualKeyboardShortcutButtons_DecodedCorrectlyAndForwardedToTouchFrame(
+        ConnectionType connection,
+        bool square,
+        bool cross,
+        bool l1,
+        bool r1)
+    {
+        byte[] report = connection == ConnectionType.Usb
+            ? DualSenseReportBuilder.BuildUsbReport(
+                TouchPoint.Inactive,
+                TouchPoint.Inactive,
+                square: square,
+                cross: cross,
+                l1: l1,
+                r1: r1)
+            : DualSenseReportBuilder.BuildBluetoothFullReport(
+                TouchPoint.Inactive,
+                TouchPoint.Inactive,
+                square: square,
+                cross: cross,
+                l1: l1,
+                r1: r1);
+
+        ReportParseStatus status = DualSenseReportParser.TryParse(report, connection, out DualSenseReport parsed);
+
+        Assert.Equal(ReportParseStatus.Success, status);
+        Assert.Equal(square, parsed.SquareButton);
+        Assert.Equal(cross, parsed.CrossButton);
+        Assert.Equal(l1, parsed.L1Button);
+        Assert.Equal(r1, parsed.R1Button);
+
+        var frame = parsed.ToTouchFrame(TimeSpan.FromMilliseconds(42));
+        Assert.Equal(square, frame.SquareButton);
+        Assert.Equal(cross, frame.CrossButton);
+        Assert.Equal(l1, frame.L1Button);
+        Assert.Equal(r1, frame.R1Button);
+    }
+
+    [Theory]
     [InlineData(0, 0, BatteryChargeState.Discharging, (byte)5)]
     [InlineData(0, 9, BatteryChargeState.Discharging, (byte)95)]
     [InlineData(0, 10, BatteryChargeState.Discharging, (byte)100)]

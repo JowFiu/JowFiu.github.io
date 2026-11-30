@@ -595,6 +595,125 @@ public sealed class GestureEngineTests
     }
 
     [Fact]
+    public void VirtualKeyboardShortcut_StaggeredPressTriggersOnce_RequiresFullReleaseBeforeSecondToggle()
+    {
+        var engine = new GestureEngine(Settings.Default);
+        Span<GestureAction> actions = stackalloc GestureAction[GestureEngine.MaxActionsPerFrame];
+
+        // Staggered press: L1 -> L1+R1 -> L1+R1+Square -> all 4 (triggers open!)
+        Assert.Equal(0, engine.ProcessFrame(new TouchFrame(Ms(0), TouchPoint.Inactive, TouchPoint.Inactive, L1Button: true), actions));
+        Assert.Equal(0, engine.ProcessFrame(new TouchFrame(Ms(8), TouchPoint.Inactive, TouchPoint.Inactive, L1Button: true, R1Button: true), actions));
+        Assert.Equal(0, engine.ProcessFrame(new TouchFrame(Ms(16), TouchPoint.Inactive, TouchPoint.Inactive, SquareButton: true, L1Button: true, R1Button: true), actions));
+
+        int openCount = engine.ProcessFrame(
+            new TouchFrame(Ms(24), TouchPoint.Inactive, TouchPoint.Inactive, SquareButton: true, CrossButton: true, L1Button: true, R1Button: true),
+            actions);
+        Assert.Equal(1, openCount);
+        Assert.Equal(GestureAction.VirtualKeyboardToggleRequested(), actions[0]);
+
+        // Holding all 4 buttons does not re-trigger
+        Assert.Equal(0, engine.ProcessFrame(
+            new TouchFrame(Ms(40), TouchPoint.Inactive, TouchPoint.Inactive, SquareButton: true, CrossButton: true, L1Button: true, R1Button: true),
+            actions));
+
+        // Partial release + bounce back to all 4 MUST NOT re-trigger
+        Assert.Equal(0, engine.ProcessFrame(
+            new TouchFrame(Ms(56), TouchPoint.Inactive, TouchPoint.Inactive, SquareButton: true, CrossButton: false, L1Button: true, R1Button: true),
+            actions));
+        Assert.Equal(0, engine.ProcessFrame(
+            new TouchFrame(Ms(64), TouchPoint.Inactive, TouchPoint.Inactive, SquareButton: true, CrossButton: true, L1Button: true, R1Button: true),
+            actions));
+
+        // Partial release down to 1 button still does not re-arm
+        Assert.Equal(0, engine.ProcessFrame(
+            new TouchFrame(Ms(80), TouchPoint.Inactive, TouchPoint.Inactive, L1Button: true),
+            actions));
+        Assert.Equal(0, engine.ProcessFrame(
+            new TouchFrame(Ms(88), TouchPoint.Inactive, TouchPoint.Inactive, SquareButton: true, CrossButton: true, L1Button: true, R1Button: true),
+            actions));
+
+        // Releasing ALL 4 buttons re-arms the shortcut
+        Assert.Equal(0, engine.ProcessFrame(
+            new TouchFrame(Ms(120), TouchPoint.Inactive, TouchPoint.Inactive),
+            actions));
+
+        // Pressing all 4 buttons again triggers toggle (close!)
+        int closeCount = engine.ProcessFrame(
+            new TouchFrame(Ms(200), TouchPoint.Inactive, TouchPoint.Inactive, SquareButton: true, CrossButton: true, L1Button: true, R1Button: true),
+            actions);
+        Assert.Equal(1, closeCount);
+        Assert.Equal(GestureAction.VirtualKeyboardToggleRequested(), actions[0]);
+        Assert.False(engine.IsAnyButtonHeld);
+    }
+
+    [Theory]
+    [InlineData(true, true, true, false)]
+    [InlineData(true, true, false, true)]
+    [InlineData(true, false, true, true)]
+    [InlineData(false, true, true, true)]
+    public void VirtualKeyboardShortcut_MissingAnyOfTheFourButtons_NeverTriggers(
+        bool square,
+        bool cross,
+        bool l1,
+        bool r1)
+    {
+        var engine = new GestureEngine(Settings.Default);
+        Span<GestureAction> actions = stackalloc GestureAction[GestureEngine.MaxActionsPerFrame];
+
+        int count = engine.ProcessFrame(
+            new TouchFrame(
+                Ms(0),
+                TouchPoint.Inactive,
+                TouchPoint.Inactive,
+                SquareButton: square,
+                CrossButton: cross,
+                L1Button: l1,
+                R1Button: r1),
+            actions);
+
+        Assert.Equal(0, count);
+    }
+
+    [Fact]
+    public void VirtualKeyboardShortcut_SuppressedWhenDisabledOrPaused_AndDoesNotFireOnUnpauseWhileHeld()
+    {
+        Span<GestureAction> actions = stackalloc GestureAction[GestureEngine.MaxActionsPerFrame];
+
+        // Disabled via Settings
+        var disabledEngine = new GestureEngine(Settings.Default with { VirtualKeyboardShortcut = false });
+        Assert.Equal(0, disabledEngine.ProcessFrame(
+            new TouchFrame(Ms(0), TouchPoint.Inactive, TouchPoint.Inactive, SquareButton: true, CrossButton: true, L1Button: true, R1Button: true),
+            actions));
+
+        // Suppressed while paused, AND staying held across unpause must NOT trigger until released
+        var pausedEngine = new GestureEngine(Settings.Default);
+        pausedEngine.SetPaused(true, actions);
+
+        Assert.Equal(0, pausedEngine.ProcessFrame(
+            new TouchFrame(Ms(0), TouchPoint.Inactive, TouchPoint.Inactive, SquareButton: true, CrossButton: true, L1Button: true, R1Button: true),
+            actions));
+
+        pausedEngine.SetPaused(false, actions);
+
+        // Still held right after unpause -> latched, no trigger
+        Assert.Equal(0, pausedEngine.ProcessFrame(
+            new TouchFrame(Ms(20), TouchPoint.Inactive, TouchPoint.Inactive, SquareButton: true, CrossButton: true, L1Button: true, R1Button: true),
+            actions));
+
+        // Release all 4 -> re-armed
+        Assert.Equal(0, pausedEngine.ProcessFrame(
+            new TouchFrame(Ms(40), TouchPoint.Inactive, TouchPoint.Inactive),
+            actions));
+
+        // Fresh press now triggers cleanly
+        int count = pausedEngine.ProcessFrame(
+            new TouchFrame(Ms(60), TouchPoint.Inactive, TouchPoint.Inactive, SquareButton: true, CrossButton: true, L1Button: true, R1Button: true),
+            actions);
+        Assert.Equal(1, count);
+        Assert.Equal(GestureAction.VirtualKeyboardToggleRequested(), actions[0]);
+    }
+
+    [Fact]
     public void ProcessFrame_ZeroHeapAllocations_OverTenThousandFrames()
     {
         var engine = new GestureEngine(Settings.Default with { Acceleration = 0.5 });
@@ -632,9 +751,9 @@ public sealed class GestureEngineTests
         total += engine.ProcessFrame(new TouchFrame(Ms(baseMs), Finger(id0, 400, 400), TouchPoint.Inactive), buffer);
         total += engine.ProcessFrame(new TouchFrame(Ms(baseMs + 8), Finger(id0, 420, 410), TouchPoint.Inactive), buffer);
         total += engine.ProcessFrame(new TouchFrame(Ms(baseMs + 16), Finger(id0, 460, 420), TouchPoint.Inactive), buffer);
-        total += engine.ProcessFrame(new TouchFrame(Ms(baseMs + 24), TouchPoint.Inactive, TouchPoint.Inactive), buffer);
+        total += engine.ProcessFrame(new TouchFrame(Ms(baseMs + 24), TouchPoint.Inactive, TouchPoint.Inactive, SquareButton: true, CrossButton: true, L1Button: true, R1Button: true), buffer);
 
-        // Quick tap
+        // Quick tap (and release chord)
         total += engine.ProcessFrame(new TouchFrame(Ms(baseMs + 32), Finger(id1, 500, 500), TouchPoint.Inactive), buffer);
         total += engine.ProcessFrame(new TouchFrame(Ms(baseMs + 60), TouchPoint.Inactive, TouchPoint.Inactive), buffer);
 
