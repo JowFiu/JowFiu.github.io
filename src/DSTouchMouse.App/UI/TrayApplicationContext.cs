@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using DSTouchMouse.App.Hid;
 using DSTouchMouse.App.Input;
+using DSTouchMouse.App.Pause;
 using DSTouchMouse.App.SystemServices;
 using DSTouchMouse.Core.Configuration;
 using DSTouchMouse.Core.Diagnostics;
@@ -14,6 +15,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
 {
     private readonly RollingFileLogger _logger;
     private readonly DualSenseHidService _hidService;
+    private readonly AutoPauseMonitor _autoPauseMonitor;
     private readonly Control _uiMarshalControl;
 
     private readonly Icon _activeIcon;
@@ -56,6 +58,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
         _hidService = new DualSenseHidService(settings, new SendInputMouse(), _logger);
         _hidService.StateChanged += OnHidStateChanged;
+        _autoPauseMonitor = new AutoPauseMonitor(_hidService, _logger);
 
         _activeIcon = TrayIconFactory.CreateIcon(TrayIconState.Active);
         _pausedIcon = TrayIconFactory.CreateIcon(TrayIconState.Paused);
@@ -101,6 +104,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
         UpdateTrayVisuals();
         _hidService.Start();
+        _autoPauseMonitor.Start();
 
         if (loadResult.WasCorrupted && !string.IsNullOrWhiteSpace(loadResult.WarningMessage))
         {
@@ -195,7 +199,10 @@ internal sealed class TrayApplicationContext : ApplicationContext
             return;
         }
 
-        _settingsForm = new SettingsForm(_hidService.CurrentSettings, ApplyAndSaveSettings);
+        _settingsForm = new SettingsForm(
+            _hidService.CurrentSettings,
+            ApplyAndSaveSettings,
+            _autoPauseMonitor.CaptureCurrentForegroundExecutableName);
         _settingsForm.FormClosed += (_, _) => _settingsForm = null;
         _settingsForm.Show();
     }
@@ -235,6 +242,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         }
 
         _hidService.UpdateSettings(normalized);
+        _autoPauseMonitor.RefreshNow();
 
         try
         {
@@ -328,6 +336,8 @@ internal sealed class TrayApplicationContext : ApplicationContext
         SystemEvents.SessionSwitch -= OnSessionSwitch;
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         _hidService.StateChanged -= OnHidStateChanged;
+
+        _autoPauseMonitor.Dispose();
 
         if (_settingsForm is { IsDisposed: false })
         {

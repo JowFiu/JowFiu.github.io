@@ -6,8 +6,12 @@ namespace DSTouchMouse.App.UI;
 internal sealed class SettingsForm : Form
 {
     private readonly Action<Settings> _onSettingsChanged;
+    private readonly Func<string?> _captureForegroundExecutable;
+    private readonly System.Windows.Forms.Timer _captureCountdownTimer;
+
     private Settings _currentSettings;
     private bool _suppressEvents;
+    private int _captureSecondsLeft;
 
     private readonly TrackBar _sensitivityTrack;
     private readonly Label _sensitivityValueLabel;
@@ -30,13 +34,28 @@ internal sealed class SettingsForm : Form
     private readonly CheckBox _fullBluetoothCheck;
     private readonly CheckBox _startWithWindowsCheck;
 
-    public SettingsForm(Settings initialSettings, Action<Settings> onSettingsChanged)
+    private readonly CheckBox _pauseInFullscreenCheck;
+    private readonly CheckBox _pauseWhenSteamCheck;
+    private readonly CheckBox _pauseWhenDs4WindowsCheck;
+    private readonly ListBox _alwaysPauseList;
+    private readonly TextBox _addExecutableTextBox;
+    private readonly Button _addExecutableButton;
+    private readonly Button _removeExecutableButton;
+    private readonly Button _captureForegroundButton;
+    private readonly Label _captureFeedbackLabel;
+
+    public SettingsForm(
+        Settings initialSettings,
+        Action<Settings> onSettingsChanged,
+        Func<string?> captureForegroundExecutable)
     {
         ArgumentNullException.ThrowIfNull(initialSettings);
         ArgumentNullException.ThrowIfNull(onSettingsChanged);
+        ArgumentNullException.ThrowIfNull(captureForegroundExecutable);
 
         _currentSettings = initialSettings.Normalize();
         _onSettingsChanged = onSettingsChanged;
+        _captureForegroundExecutable = captureForegroundExecutable;
 
         Text = "DSTouchMouse — Configurações";
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -44,17 +63,35 @@ internal sealed class SettingsForm : Form
         MaximizeBox = false;
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        Padding = new Padding(14);
-        AutoSize = true;
-        AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        Padding = new Padding(12);
 
-        var root = new TableLayoutPanel
+        int maxHeight = Screen.PrimaryScreen is not null
+            ? Math.Min(760, Screen.PrimaryScreen.WorkingArea.Height - 60)
+            : 700;
+        ClientSize = new Size(590, Math.Max(520, maxHeight));
+
+        var outerLayout = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2,
+        };
+        outerLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        outerLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+        var scrollPanel = new Panel
+        {
+            Dock = DockStyle.Fill,
+            AutoScroll = true,
+            Padding = new Padding(0, 0, 8, 0),
+        };
+
+        var content = new TableLayoutPanel
         {
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
             ColumnCount = 1,
-            Dock = DockStyle.Fill,
-            MaximumSize = new Size(560, 0),
+            Dock = DockStyle.Top,
         };
 
         // --- Cursor e rolagem ---
@@ -67,15 +104,12 @@ internal sealed class SettingsForm : Form
             Padding = new Padding(6),
         };
         pointerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 165));
-        pointerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 220));
+        pointerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 215));
         pointerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120));
 
-        (_sensitivityTrack, _sensitivityValueLabel) = AddSliderRow(
-            pointerLayout, 0, "Sensibilidade:", 20, 300, 20);
-        (_accelerationTrack, _accelerationValueLabel) = AddSliderRow(
-            pointerLayout, 1, "Aceleração:", 0, 200, 20);
-        (_scrollSpeedTrack, _scrollSpeedValueLabel) = AddSliderRow(
-            pointerLayout, 2, "Velocidade da rolagem:", 20, 300, 20);
+        (_sensitivityTrack, _sensitivityValueLabel) = AddSliderRow(pointerLayout, 0, "Sensibilidade:", 20, 300, 20);
+        (_accelerationTrack, _accelerationValueLabel) = AddSliderRow(pointerLayout, 1, "Aceleração:", 0, 200, 20);
+        (_scrollSpeedTrack, _scrollSpeedValueLabel) = AddSliderRow(pointerLayout, 2, "Velocidade da rolagem:", 20, 300, 20);
 
         _scrollInvertCheck = new CheckBox
         {
@@ -87,18 +121,11 @@ internal sealed class SettingsForm : Form
         pointerLayout.SetColumnSpan(_scrollInvertCheck, 3);
 
         pointerGroup.Controls.Add(pointerLayout);
-        root.Controls.Add(pointerGroup);
+        content.Controls.Add(pointerGroup);
 
         // --- Toques e cliques ---
         var gesturesGroup = CreateGroupBox("Toques e cliques");
-        var gesturesLayout = new FlowLayoutPanel
-        {
-            AutoSize = true,
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            Dock = DockStyle.Fill,
-            Padding = new Padding(6),
-        };
+        var gesturesLayout = CreateVerticalFlow();
 
         _tapToClickCheck = new CheckBox
         {
@@ -123,18 +150,11 @@ internal sealed class SettingsForm : Form
         gesturesLayout.Controls.Add(_tapDragCheck);
         gesturesLayout.Controls.Add(_rightClickZoneCheck);
         gesturesGroup.Controls.Add(gesturesLayout);
-        root.Controls.Add(gesturesGroup);
+        content.Controls.Add(gesturesGroup);
 
         // --- Atalho liga/desliga ---
         var toggleGroup = CreateGroupBox("Atalho liga/desliga no controle");
-        var toggleLayout = new FlowLayoutPanel
-        {
-            AutoSize = true,
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            Dock = DockStyle.Fill,
-            Padding = new Padding(6),
-        };
+        var toggleLayout = CreateVerticalFlow();
 
         _toggleMuteRadio = new RadioButton
         {
@@ -162,18 +182,122 @@ internal sealed class SettingsForm : Form
         toggleLayout.Controls.Add(psWarningLabel);
         toggleLayout.Controls.Add(_toggleOffRadio);
         toggleGroup.Controls.Add(toggleLayout);
-        root.Controls.Add(toggleGroup);
+        content.Controls.Add(toggleGroup);
+
+        // --- Pausa automática ---
+        var pauseGroup = CreateGroupBox("Pausa automática");
+        var pauseLayout = CreateVerticalFlow();
+
+        _pauseInFullscreenCheck = new CheckBox
+        {
+            Text = "Pausar em jogos ou aplicativos em tela cheia em primeiro plano",
+            AutoSize = true,
+            Margin = new Padding(3, 2, 3, 4),
+        };
+        _pauseWhenSteamCheck = new CheckBox
+        {
+            Text = "Pausar enquanto a Steam estiver aberta (padrão ligado)",
+            AutoSize = true,
+            Margin = new Padding(3, 2, 3, 1),
+        };
+        var steamNote = CreateNoteLabel(
+            "A Steam já transforma o touchpad em mouse; desmarque se você deixa a Steam aberta sem usar o touchpad dela.");
+        _pauseWhenDs4WindowsCheck = new CheckBox
+        {
+            Text = "Pausar enquanto o DS4Windows estiver aberto",
+            AutoSize = true,
+            Margin = new Padding(3, 4, 3, 6),
+        };
+
+        var alwaysPauseCaption = new Label
+        {
+            Text = "Sempre pausar para estes executáveis:",
+            AutoSize = true,
+            Margin = new Padding(3, 4, 3, 3),
+        };
+
+        _alwaysPauseList = new ListBox
+        {
+            Width = 505,
+            Height = 76,
+            Margin = new Padding(3, 0, 3, 6),
+        };
+
+        var manualRow = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            Margin = new Padding(0, 0, 0, 4),
+        };
+
+        _addExecutableTextBox = new TextBox
+        {
+            Width = 265,
+            PlaceholderText = "ex.: EldenRing.exe",
+            Margin = new Padding(3, 3, 6, 3),
+        };
+        _addExecutableButton = new Button
+        {
+            Text = "Adicionar",
+            AutoSize = true,
+            MinimumSize = new Size(90, 26),
+            Margin = new Padding(0, 2, 6, 2),
+        };
+        _removeExecutableButton = new Button
+        {
+            Text = "Remover",
+            AutoSize = true,
+            MinimumSize = new Size(90, 26),
+            Margin = new Padding(0, 2, 0, 2),
+        };
+
+        manualRow.Controls.Add(_addExecutableTextBox);
+        manualRow.Controls.Add(_addExecutableButton);
+        manualRow.Controls.Add(_removeExecutableButton);
+
+        var captureRow = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            Margin = new Padding(0, 2, 0, 2),
+        };
+
+        _captureForegroundButton = new Button
+        {
+            Text = "Adicionar o jogo em primeiro plano agora",
+            AutoSize = true,
+            MinimumSize = new Size(270, 28),
+            Margin = new Padding(3, 2, 8, 2),
+        };
+
+        _captureFeedbackLabel = new Label
+        {
+            Text = "Aguarda 5 s após clicar para você mudar para a janela do jogo.",
+            AutoSize = true,
+            MaximumSize = new Size(235, 0),
+            ForeColor = Color.FromArgb(71, 85, 105),
+            Margin = new Padding(0, 6, 0, 2),
+        };
+
+        captureRow.Controls.Add(_captureForegroundButton);
+        captureRow.Controls.Add(_captureFeedbackLabel);
+
+        pauseLayout.Controls.Add(_pauseInFullscreenCheck);
+        pauseLayout.Controls.Add(_pauseWhenSteamCheck);
+        pauseLayout.Controls.Add(steamNote);
+        pauseLayout.Controls.Add(_pauseWhenDs4WindowsCheck);
+        pauseLayout.Controls.Add(alwaysPauseCaption);
+        pauseLayout.Controls.Add(_alwaysPauseList);
+        pauseLayout.Controls.Add(manualRow);
+        pauseLayout.Controls.Add(captureRow);
+        pauseGroup.Controls.Add(pauseLayout);
+        content.Controls.Add(pauseGroup);
 
         // --- Bluetooth e Sistema ---
         var systemGroup = CreateGroupBox("Bluetooth e sistema");
-        var systemLayout = new FlowLayoutPanel
-        {
-            AutoSize = true,
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            Dock = DockStyle.Fill,
-            Padding = new Padding(6),
-        };
+        var systemLayout = CreateVerticalFlow();
 
         _fullBluetoothCheck = new CheckBox
         {
@@ -195,15 +319,18 @@ internal sealed class SettingsForm : Form
         systemLayout.Controls.Add(btWarningLabel);
         systemLayout.Controls.Add(_startWithWindowsCheck);
         systemGroup.Controls.Add(systemLayout);
-        root.Controls.Add(systemGroup);
+        content.Controls.Add(systemGroup);
 
-        // --- Botões de rodapé ---
+        scrollPanel.Controls.Add(content);
+        outerLayout.Controls.Add(scrollPanel, 0, 0);
+
+        // --- Rodapé fixo ---
         var buttonsPanel = new FlowLayoutPanel
         {
             AutoSize = true,
             FlowDirection = FlowDirection.RightToLeft,
             Dock = DockStyle.Fill,
-            Margin = new Padding(0, 10, 0, 0),
+            Margin = new Padding(0, 8, 0, 0),
         };
 
         var closeButton = new Button
@@ -221,15 +348,24 @@ internal sealed class SettingsForm : Form
             AutoSize = true,
             MinimumSize = new Size(135, 30),
         };
-        restoreButton.Click += (_, _) => ApplyAndSave(Settings.Default);
+        restoreButton.Click += (_, _) => ApplyAndRefresh(Settings.Default);
 
         buttonsPanel.Controls.Add(closeButton);
         buttonsPanel.Controls.Add(restoreButton);
-        root.Controls.Add(buttonsPanel);
+        outerLayout.Controls.Add(buttonsPanel, 0, 1);
 
-        Controls.Add(root);
+        Controls.Add(outerLayout);
         AcceptButton = closeButton;
         CancelButton = closeButton;
+
+        _captureCountdownTimer = new System.Windows.Forms.Timer { Interval = 1000 };
+        _captureCountdownTimer.Tick += OnCaptureCountdownTick;
+
+        FormClosed += (_, _) =>
+        {
+            _captureCountdownTimer.Stop();
+            _captureCountdownTimer.Dispose();
+        };
 
         WireEvents();
         RefreshFromSettings(_currentSettings);
@@ -257,6 +393,12 @@ internal sealed class SettingsForm : Form
             _togglePsRadio.Checked = _currentSettings.ToggleCombo == ToggleCombo.PsClick;
             _toggleOffRadio.Checked = _currentSettings.ToggleCombo == ToggleCombo.Off;
 
+            _pauseInFullscreenCheck.Checked = _currentSettings.PauseInFullscreen;
+            _pauseWhenSteamCheck.Checked = _currentSettings.PauseWhenSteamRunning;
+            _pauseWhenDs4WindowsCheck.Checked = _currentSettings.PauseWhenDs4WindowsRunning;
+
+            RefreshAlwaysPauseListBox(_currentSettings.AlwaysPauseFor);
+
             _fullBluetoothCheck.Checked = _currentSettings.ActivateFullBluetoothMode;
             _startWithWindowsCheck.Checked = _currentSettings.StartWithWindows;
 
@@ -280,8 +422,15 @@ internal sealed class SettingsForm : Form
         _toggleMuteRadio.CheckedChanged += OnControlChanged;
         _togglePsRadio.CheckedChanged += OnControlChanged;
         _toggleOffRadio.CheckedChanged += OnControlChanged;
+        _pauseInFullscreenCheck.CheckedChanged += OnControlChanged;
+        _pauseWhenSteamCheck.CheckedChanged += OnControlChanged;
+        _pauseWhenDs4WindowsCheck.CheckedChanged += OnControlChanged;
         _fullBluetoothCheck.CheckedChanged += OnControlChanged;
         _startWithWindowsCheck.CheckedChanged += OnControlChanged;
+
+        _addExecutableButton.Click += (_, _) => AddExecutableFromInput();
+        _removeExecutableButton.Click += (_, _) => RemoveSelectedExecutable();
+        _captureForegroundButton.Click += (_, _) => StartForegroundCaptureCountdown();
     }
 
     private void OnControlChanged(object? sender, EventArgs e)
@@ -315,6 +464,9 @@ internal sealed class SettingsForm : Form
             TapDrag = _tapDragCheck.Checked,
             RightClickZone = _rightClickZoneCheck.Checked,
             ToggleCombo = combo,
+            PauseInFullscreen = _pauseInFullscreenCheck.Checked,
+            PauseWhenSteamRunning = _pauseWhenSteamCheck.Checked,
+            PauseWhenDs4WindowsRunning = _pauseWhenDs4WindowsCheck.Checked,
             ActivateFullBluetoothMode = _fullBluetoothCheck.Checked,
             StartWithWindows = _startWithWindowsCheck.Checked,
         };
@@ -324,7 +476,109 @@ internal sealed class SettingsForm : Form
         _onSettingsChanged(normalized);
     }
 
-    private void ApplyAndSave(Settings settings)
+    private void AddExecutableFromInput()
+    {
+        string raw = _addExecutableTextBox.Text.Trim();
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return;
+        }
+
+        string exeName = EnsureExeSuffix(raw);
+        if (AddExecutableToSettings(exeName))
+        {
+            _addExecutableTextBox.Clear();
+            _captureFeedbackLabel.Text = $"Adicionado: {exeName}";
+        }
+    }
+
+    private void RemoveSelectedExecutable()
+    {
+        if (_alwaysPauseList.SelectedItem is not string selected)
+        {
+            return;
+        }
+
+        List<string> updated = [.. _currentSettings.AlwaysPauseFor.Where(
+            item => !string.Equals(item, selected, StringComparison.OrdinalIgnoreCase))];
+        ApplyAndRefresh(_currentSettings with { AlwaysPauseFor = updated });
+        _captureFeedbackLabel.Text = $"Removido: {selected}";
+    }
+
+    private void StartForegroundCaptureCountdown()
+    {
+        _captureSecondsLeft = 5;
+        _captureForegroundButton.Enabled = false;
+        _captureForegroundButton.Text = $"Capturando em {_captureSecondsLeft} s...";
+        _captureFeedbackLabel.Text = "Mude agora para a janela do jogo ou aplicativo.";
+        _captureCountdownTimer.Start();
+    }
+
+    private void OnCaptureCountdownTick(object? sender, EventArgs e)
+    {
+        _captureSecondsLeft--;
+        if (_captureSecondsLeft > 0)
+        {
+            _captureForegroundButton.Text = $"Capturando em {_captureSecondsLeft} s...";
+            return;
+        }
+
+        _captureCountdownTimer.Stop();
+        _captureForegroundButton.Enabled = true;
+        _captureForegroundButton.Text = "Adicionar o jogo em primeiro plano agora";
+
+        string? captured = _captureForegroundExecutable();
+        if (string.IsNullOrWhiteSpace(captured) ||
+            captured.Equals("DSTouchMouse.exe", StringComparison.OrdinalIgnoreCase) ||
+            captured.Equals("explorer.exe", StringComparison.OrdinalIgnoreCase))
+        {
+            _captureFeedbackLabel.Text = "Nenhum outro aplicativo detectado em primeiro plano.";
+            return;
+        }
+
+        string exeName = EnsureExeSuffix(captured);
+        if (AddExecutableToSettings(exeName))
+        {
+            _captureFeedbackLabel.Text = $"Adicionado: {exeName}";
+        }
+        else
+        {
+            _captureFeedbackLabel.Text = $"Já está na lista: {exeName}";
+        }
+    }
+
+    private bool AddExecutableToSettings(string exeName)
+    {
+        bool alreadyExists = _currentSettings.AlwaysPauseFor.Any(
+            item => string.Equals(item, exeName, StringComparison.OrdinalIgnoreCase));
+        if (alreadyExists)
+        {
+            return false;
+        }
+
+        List<string> updated = [.. _currentSettings.AlwaysPauseFor, exeName];
+        ApplyAndRefresh(_currentSettings with { AlwaysPauseFor = updated });
+        return true;
+    }
+
+    private void RefreshAlwaysPauseListBox(IReadOnlyList<string> entries)
+    {
+        _alwaysPauseList.BeginUpdate();
+        try
+        {
+            _alwaysPauseList.Items.Clear();
+            for (int i = 0; i < entries.Count; i++)
+            {
+                _alwaysPauseList.Items.Add(entries[i]);
+            }
+        }
+        finally
+        {
+            _alwaysPauseList.EndUpdate();
+        }
+    }
+
+    private void ApplyAndRefresh(Settings settings)
     {
         Settings normalized = settings.Normalize();
         _currentSettings = normalized;
@@ -346,6 +600,29 @@ internal sealed class SettingsForm : Form
         _scrollSpeedValueLabel.Text = scrollSpeed.ToString("0.00", ptBr);
     }
 
+    private static string EnsureExeSuffix(string name)
+    {
+        string trimmed = Path.GetFileName(name.Trim());
+        if (string.IsNullOrWhiteSpace(trimmed))
+        {
+            return name.Trim();
+        }
+
+        return trimmed.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+            ? trimmed
+            : $"{trimmed}.exe";
+    }
+
+    private static FlowLayoutPanel CreateVerticalFlow() =>
+        new()
+        {
+            AutoSize = true,
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            Dock = DockStyle.Fill,
+            Padding = new Padding(6),
+        };
+
     private static GroupBox CreateGroupBox(string title) =>
         new()
         {
@@ -363,6 +640,16 @@ internal sealed class SettingsForm : Form
             AutoSize = true,
             MaximumSize = new Size(495, 0),
             ForeColor = Color.FromArgb(146, 64, 14),
+            Margin = new Padding(22, 0, 3, 4),
+        };
+
+    private static Label CreateNoteLabel(string text) =>
+        new()
+        {
+            Text = text,
+            AutoSize = true,
+            MaximumSize = new Size(495, 0),
+            ForeColor = Color.FromArgb(71, 85, 105),
             Margin = new Padding(22, 0, 3, 4),
         };
 
@@ -391,7 +678,7 @@ internal sealed class SettingsForm : Form
             LargeChange = 20,
             TickStyle = TickStyle.None,
             AutoSize = false,
-            Size = new Size(210, 26),
+            Size = new Size(205, 26),
             Anchor = AnchorStyles.Left | AnchorStyles.Right,
             Margin = new Padding(3, 2, 3, 2),
         };
