@@ -4,6 +4,18 @@ Todas as mudanças notáveis do **DSTouchMouse** serão documentadas neste arqui
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.3.0] — 2026-12-01
+
+### Adicionado
+
+- **Ação inteligente do botão PS em jogos (`PsButtonAction`)**:
+  - Detecção de **toque rápido do botão PS** (`≤ 450 ms` ao soltar) no `GestureEngine` com **zero alocação por frame**: nunca dispara ao segurar por ~10 s para desligar o controle no Bluetooth, nunca conflita com o atalho `PS + clique`, e fica suprimido enquanto o app estiver pausado.
+  - Classificação pura no Core (`PsButtonActionClassifier`) + inspeção Win32 sem privilégios de administrador (`PsButtonGameActionService`, `[LibraryImport]` puro):
+    - **Jogos fora da Steam** (Epic, Game Pass, emuladores, `.exe` avulso): minimiza a janela com `ShowWindowAsync(SW_MINIMIZE)` e, se o jogo em tela cheia exclusiva DirectX/Vulkan continuar em primeiro plano após 120 ms, aplica fallback assíncrono `Win + D` via `SendInput`.
+    - **Jogos da Steam** (detectados por caminho `\steamapps\common\`, processo pai/ancestral `steam.exe` até 6 níveis ou DLLs `GameOverlayRenderer*.dll` / `steam_api*.dll`): nunca minimiza. No modo padrão (`MinimizeNonSteamNativeSteam`), deixa a Steam abrir nativamente o **menu lateral de opções** (sem duplo disparo de abrir/fechar); no modo alternativo (`MinimizeNonSteamSendShiftTab`), envia `Shift + Tab` via `SendInput` para jogos em que a Steam não captura o botão PS.
+    - **Área de trabalho, Windows Shell, próprio DSTouchMouse e cliente/Big Picture da Steam**: ignorados com segurança para não minimizar janelas do sistema nem interferir na navegação do Big Picture.
+  - Nova opção **"Botão PS (toque rápido em jogos)"** na janela **Configurações...** com os 3 modos (nativo Steam padrão, enviar `Shift+Tab` ou desativado).
+
 ## [1.2.0] — 2026-11-30
 
 ### Alterado

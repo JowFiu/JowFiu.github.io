@@ -59,12 +59,12 @@ public sealed class TrayAndCaptureAppTests
     }
 
     [Fact]
-    public void AppPaths_ReturnsExpectedLocationsAndVersion120()
+    public void AppPaths_ReturnsExpectedLocationsAndVersion130()
     {
         Assert.EndsWith("settings.json", AppPaths.SettingsFilePath, StringComparison.OrdinalIgnoreCase);
         Assert.EndsWith("logs", AppPaths.LogsDirectory, StringComparison.OrdinalIgnoreCase);
         Assert.EndsWith("captures", AppPaths.CapturesDirectory, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal("1.2.0", AppPaths.GetAppVersion());
+        Assert.Equal("1.3.0", AppPaths.GetAppVersion());
     }
 
     [Fact]
