@@ -12,7 +12,8 @@ public sealed class AppFoundationTests
         Assert.Equal(0x054C, DualSenseConstants.VendorId);
         Assert.Equal(0x0CE6, DualSenseConstants.DualSenseProductId);
         Assert.Equal(0x0DF2, DualSenseConstants.DualSenseEdgeProductId);
-        Assert.True(Settings.Default.PauseWhenSteamRunning);
+        Assert.False(Settings.Default.PauseInFullscreen);
+        Assert.False(Settings.Default.PauseWhenSteamRunning);
         Assert.False(Settings.Default.PauseWhenDs4WindowsRunning);
     }
 }
