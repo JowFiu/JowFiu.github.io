@@ -26,7 +26,7 @@ O controle continua funcionando normalmente nos seus jogos (Steam, jogos com sup
 
 ## Download e Instalação
 
-1. Acesse a página de **[Releases](https://github.com/JowFiu/JowFiu.github.io/releases)** do repositório e baixe o arquivo **`DSTouchMouse.exe`** da versão mais recente (ex.: `v1.3.0`).
+1. Acesse a página de **[Releases](https://github.com/JowFiu/JowFiu.github.io/releases)** do repositório e baixe o arquivo **`DSTouchMouse.exe`** da versão mais recente (ex.: `v1.3.1`).
    - O executável é **único e self-contained** (`win-x64`): você não precisa instalar o .NET nem nenhum driver.
    - Opcionalmente, verifique a integridade usando o arquivo `DSTouchMouse.exe.sha256` publicado junto ao Release.
 2. Coloque `DSTouchMouse.exe` em uma pasta fixa de sua preferência (por exemplo, `C:\Apps\DSTouchMouse\`).
@@ -92,7 +92,7 @@ Clique com o botão direito no ícone da bandeja e escolha **Configurações...*
   - **Lista de executáveis (`AlwaysPauseFor`)**: adicione manualmente (ex.: `EldenRing.exe`) ou clique em **"Adicionar o jogo em primeiro plano agora"** e alterne para a janela do jogo — o `.exe` ativo é capturado automaticamente após **5 segundos**.
 - **Bluetooth e sistema**:
   - **Ativar modo completo no Bluetooth (`0x05 → 0x31`)** (padrão ligado).
-  - **Iniciar com o Windows** (via `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, sem administrador).
+  - **Iniciar com o Windows** (padrão ligado; via `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, sem administrador — atualiza automaticamente o caminho do executável se você mover ou atualizar o `DSTouchMouse.exe` e reabilita entradas desativadas em `StartupApproved\Run`).
 
 ---
 
