@@ -11,8 +11,8 @@ O controle continua funcionando normalmente nos seus jogos (Steam, jogos com sup
 ### O que faz
 
 - Lê diretamente o touchpad do **DualSense** e **DualSense Edge** via HID compartilhado (USB e Bluetooth).
-- Transforma o touchpad em mouse completo (cursor, cliques por toque, clique físico por zona, arrastar com toque e rolagem com 2 dedos).
-- Pausa automaticamente em jogos em tela cheia (incluindo janela sem borda e múltiplos monitores), com Steam aberta, em jogos escolhidos por você, ao bloquear a tela ou suspender o PC.
+- Transforma o touchpad em mouse completo **100% do tempo** — inclusive com jogos abertos e com a Steam aberta — sem interferir nos analógicos, gatilhos ou botões padrão do controle.
+- Oferece **pausa automática opcional** nas Configurações (jogos em tela cheia, Steam, DS4Windows ou lista personalizada de executáveis) e pausa manual rápida no controle (`Mute + clique`).
 - Fica silencioso na bandeja do sistema com uso de CPU perto de **0%** quando o touchpad está parado.
 
 ### O que NÃO faz
@@ -26,7 +26,7 @@ O controle continua funcionando normalmente nos seus jogos (Steam, jogos com sup
 
 ## Download e Instalação
 
-1. Acesse a página de **[Releases](https://github.com/JowFiu/JowFiu.github.io/releases)** do repositório e baixe o arquivo **`DSTouchMouse.exe`** da versão mais recente (ex.: `v1.1.0`).
+1. Acesse a página de **[Releases](https://github.com/JowFiu/JowFiu.github.io/releases)** do repositório e baixe o arquivo **`DSTouchMouse.exe`** da versão mais recente (ex.: `v1.2.0`).
    - O executável é **único e self-contained** (`win-x64`): você não precisa instalar o .NET nem nenhum driver.
    - Opcionalmente, verifique a integridade usando o arquivo `DSTouchMouse.exe.sha256` publicado junto ao Release.
 2. Coloque `DSTouchMouse.exe` em uma pasta fixa de sua preferência (por exemplo, `C:\Apps\DSTouchMouse\`).
@@ -80,9 +80,9 @@ Clique com o botão direito no ícone da bandeja e escolha **Configurações...*
 - **Atalhos no controle**:
   - **Pausar/reativar**: **Mute + clique do touchpad** (padrão recomendado), **PS + clique** ou **Nenhum**.
   - **Teclado virtual**: **Atalho R1 + L1 + Quadrado + X para abrir/fechar teclado virtual** (padrão ligado).
-- **Pausa automática**:
-  - **Pausar em jogos/apps em tela cheia em primeiro plano** (padrão ligado — detecta tela cheia exclusiva, janela sem borda e múltiplos monitores, ignorando área de trabalho, Explorer e o próprio app).
-  - **Pausar enquanto a Steam estiver aberta** (padrão ligado).
+- **Pausa automática (opcional — desligada por padrão)**:
+  - **Pausar em jogos/apps em tela cheia em primeiro plano** (padrão desligado — quando ligado, detecta tela cheia exclusiva, janela sem borda e múltiplos monitores, ignorando área de trabalho, Explorer e o próprio app).
+  - **Pausar enquanto a Steam estiver aberta** (padrão desligado).
   - **Pausar enquanto o DS4Windows estiver aberto** (padrão desligado).
   - **Lista de executáveis (`AlwaysPauseFor`)**: adicione manualmente (ex.: `EldenRing.exe`) ou clique em **"Adicionar o jogo em primeiro plano agora"** e alterne para a janela do jogo — o `.exe` ativo é capturado automaticamente após **5 segundos**.
 - **Bluetooth e sistema**:
@@ -93,12 +93,12 @@ Clique com o botão direito no ícone da bandeja e escolha **Configurações...*
 
 ## Usando com Steam
 
-Por padrão, a opção **"Pausar enquanto a Steam estiver aberta"** vem **ligada**. O motivo é simples: quando a Steam está aberta, o *layout de área de trabalho* da própria Steam costuma transformar o touchpad do DualSense em mouse — se ambos ficarem ativos ao mesmo tempo, o cursor anda em dobro e os cliques saem duplicados.
+Por padrão, o DSTouchMouse **mantém o touchpad ativo 100% do tempo**, inclusive com a Steam e jogos abertos, sem interferir nos analógicos, gatilhos ou botões do controle nos jogos.
 
-Se você deixa a Steam aberta o dia todo mas prefere usar o **DSTouchMouse** no touchpad, escolha uma das opções abaixo:
+Se você notar o cursor andando em dobro ou cliques duplicados **na área de trabalho** enquanto a Steam está aberta (porque o *layout de área de trabalho* da própria Steam também transforma o touchpad em mouse), escolha uma das opções abaixo:
 
-1. **Desative o layout de área de trabalho na Steam** (*Steam → Configurações → Controle → Layout da área de trabalho → Editar / Desativar o touchpad como mouse*) **e** desmarque **"Pausar enquanto a Steam estiver aberta"** nas Configurações do DSTouchMouse; **ou**
-2. Mantenha a opção ligada para o DSTouchMouse pausar automaticamente sempre que a Steam estiver aberta e voltar assim que você fechar a Steam.
+1. **Recomendado (mantém o DSTouchMouse ativo 100% do tempo)**: desative o touchpad como mouse na Steam (*Steam → Configurações → Controle → Layout da área de trabalho → Editar / Desativar o touchpad como mouse*); **ou**
+2. Marque a opção **"Pausar enquanto a Steam estiver aberta"** nas Configurações do DSTouchMouse para pausar automaticamente enquanto a Steam estiver aberta.
 
 ---
 

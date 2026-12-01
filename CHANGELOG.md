@@ -4,6 +4,16 @@ Todas as mudanças notáveis do **DSTouchMouse** serão documentadas neste arqui
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.2.0] — 2026-11-30
+
+### Alterado
+
+- **Touchpad ativo 100% do tempo em jogos e com a Steam aberta por padrão**:
+  - `PauseInFullscreen` e `PauseWhenSteamRunning` agora vêm **desligados (`false`) por padrão**, mantendo o touchpad funcionando como mouse mesmo durante jogos em tela cheia ou com a Steam aberta, sem impactar analógicos, gatilhos ou botões padrão do controle (leitura HID compartilhada, zero eventos de mouse quando o touchpad não é tocado).
+  - **Migração automática de `settings.json` (`Version: 1 → 2`)**: quem atualiza da `v1.0.0` ou `v1.1.0` tem essas duas pausas automáticas desligadas automaticamente preservando todas as demais preferências (sensibilidade, rolagem, *Iniciar com o Windows*, atalhos).
+  - Todas as opções de pausa automática continuam disponíveis como **opcionais** na janela **Configurações...** (além da pausa manual por `Mute + clique` ou menu da bandeja).
+  - Quando todas as pausas automáticas estão desligadas, o `AutoPauseMonitor` deixa de enumerar processos em segundo plano (0% de sobrecarga extra durante jogos).
+
 ## [1.1.0] — 2026-11-30
 
 ### Adicionado
