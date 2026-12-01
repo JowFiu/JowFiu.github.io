@@ -78,6 +78,8 @@ public sealed class DualSenseHidService : IDisposable
 
     public event Action? VirtualKeyboardToggleRequested;
 
+    public event Action? PsButtonPressed;
+
     public event Action<string, int>? CaptureCompleted;
 
     public Settings CurrentSettings
@@ -703,6 +705,7 @@ public sealed class DualSenseHidService : IDisposable
 
             bool toggleRequested = false;
             bool virtualKeyboardToggleRequested = false;
+            bool psButtonPressed = false;
             lock (_engineLock)
             {
                 int actionCount = _engine.ProcessFrame(in frame, actionBuffer);
@@ -718,6 +721,10 @@ public sealed class DualSenseHidService : IDisposable
                         else if (kind == GestureActionKind.VirtualKeyboardToggleRequested)
                         {
                             virtualKeyboardToggleRequested = true;
+                        }
+                        else if (kind == GestureActionKind.PsButtonPressed)
+                        {
+                            psButtonPressed = true;
                         }
                     }
 
@@ -737,6 +744,11 @@ public sealed class DualSenseHidService : IDisposable
             if (virtualKeyboardToggleRequested)
             {
                 NotifyVirtualKeyboardToggleRequested();
+            }
+
+            if (psButtonPressed)
+            {
+                NotifyPsButtonPressed();
             }
         }
 
@@ -1031,6 +1043,18 @@ public sealed class DualSenseHidService : IDisposable
         catch (Exception ex)
         {
             _logger.Error("Erro ao acionar o atalho do teclado virtual.", ex);
+        }
+    }
+
+    private void NotifyPsButtonPressed()
+    {
+        try
+        {
+            PsButtonPressed?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("Erro ao acionar a ação do botão PS.", ex);
         }
     }
 }

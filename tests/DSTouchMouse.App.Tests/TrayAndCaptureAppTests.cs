@@ -134,4 +134,100 @@ public sealed class TrayAndCaptureAppTests
         DSTouchMouse.Core.Diagnostics.SteamCoexistenceState state = SteamStatusInspector.Inspect();
         Assert.True(Enum.IsDefined(state));
     }
+
+    [Fact]
+    public void PsButtonGameActionService_ProcessEntry32WSizeIs568BytesOn64BitWindows()
+    {
+        if (Environment.Is64BitProcess)
+        {
+            Assert.Equal(568, PsButtonGameActionService.ProcessEntry32WSize);
+        }
+    }
+
+    [Fact]
+    public void PsButtonGameActionService_HandlesOffModeAndDisposesSafely()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"dstouchmouse-ps-{Guid.NewGuid():N}");
+        try
+        {
+            var logger = new DSTouchMouse.Core.Logging.RollingFileLogger(tempDir);
+            using var service = new PsButtonGameActionService(logger);
+            service.HandlePsButtonPressed(DSTouchMouse.Core.Configuration.PsButtonActionMode.Off);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task PsButtonGameActionService_SendSteamOverlayShortcutAndWinDFallback_PressAndReleaseInExactOrder()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"dstouchmouse-ps-keys-{Guid.NewGuid():N}");
+        try
+        {
+            var logger = new DSTouchMouse.Core.Logging.RollingFileLogger(tempDir);
+            var recorded = new List<DSTouchMouse.App.Input.NativeInput>();
+            var fakeSender = new RecordingInputSender(recorded);
+            using var service = new PsButtonGameActionService(logger, fakeSender);
+
+            await service.SendSteamOverlayShortcutAsync(CancellationToken.None);
+
+            Assert.Equal(4, recorded.Count);
+            Assert.Equal(DSTouchMouse.App.Input.KeyboardEventFlags.InputKeyboard, recorded[0].Type);
+            Assert.Equal(PsButtonGameActionService.VkLShift, recorded[0].Union.Keyboard.VirtualKey);
+            Assert.Equal(0u, recorded[0].Union.Keyboard.Flags);
+
+            Assert.Equal(PsButtonGameActionService.VkTab, recorded[1].Union.Keyboard.VirtualKey);
+            Assert.Equal(0u, recorded[1].Union.Keyboard.Flags);
+
+            Assert.Equal(PsButtonGameActionService.VkTab, recorded[2].Union.Keyboard.VirtualKey);
+            Assert.Equal(DSTouchMouse.App.Input.KeyboardEventFlags.KeyUp, recorded[2].Union.Keyboard.Flags);
+
+            Assert.Equal(PsButtonGameActionService.VkLShift, recorded[3].Union.Keyboard.VirtualKey);
+            Assert.Equal(DSTouchMouse.App.Input.KeyboardEventFlags.KeyUp, recorded[3].Union.Keyboard.Flags);
+
+            recorded.Clear();
+            await service.SendMinimizeFallbackShortcutAsync(CancellationToken.None);
+
+            Assert.Equal(4, recorded.Count);
+            Assert.Equal(PsButtonGameActionService.VkLWin, recorded[0].Union.Keyboard.VirtualKey);
+            Assert.Equal(DSTouchMouse.App.Input.KeyboardEventFlags.ExtendedKey, recorded[0].Union.Keyboard.Flags);
+
+            Assert.Equal(PsButtonGameActionService.VkD, recorded[1].Union.Keyboard.VirtualKey);
+            Assert.Equal(0u, recorded[1].Union.Keyboard.Flags);
+
+            Assert.Equal(PsButtonGameActionService.VkD, recorded[2].Union.Keyboard.VirtualKey);
+            Assert.Equal(DSTouchMouse.App.Input.KeyboardEventFlags.KeyUp, recorded[2].Union.Keyboard.Flags);
+
+            Assert.Equal(PsButtonGameActionService.VkLWin, recorded[3].Union.Keyboard.VirtualKey);
+            Assert.Equal(
+                DSTouchMouse.App.Input.KeyboardEventFlags.ExtendedKey | DSTouchMouse.App.Input.KeyboardEventFlags.KeyUp,
+                recorded[3].Union.Keyboard.Flags);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+    }
+
+    private sealed class RecordingInputSender(List<DSTouchMouse.App.Input.NativeInput> target)
+        : DSTouchMouse.App.Input.IMouseInputSender
+    {
+        public uint Send(ReadOnlySpan<DSTouchMouse.App.Input.NativeInput> inputs)
+        {
+            for (int i = 0; i < inputs.Length; i++)
+            {
+                target.Add(inputs[i]);
+            }
+
+            return (uint)inputs.Length;
+        }
+    }
 }
