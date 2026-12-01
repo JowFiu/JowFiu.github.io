@@ -2,7 +2,7 @@ namespace DSTouchMouse.Core.Configuration;
 
 public sealed record Settings
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     public const double MinSensitivity = 0.2;
     public const double MaxSensitivity = 3.0;
@@ -42,17 +42,24 @@ public sealed record Settings
 
     public bool StartWithWindows { get; init; }
 
-    public bool PauseInFullscreen { get; init; } = true;
+    public bool PauseInFullscreen { get; init; }
 
     public IReadOnlyList<string> AlwaysPauseFor { get; init; } = [];
 
-    public bool PauseWhenSteamRunning { get; init; } = true;
+    public bool PauseWhenSteamRunning { get; init; }
 
     public bool PauseWhenDs4WindowsRunning { get; init; }
 
+    public bool HasAnyAutoPauseRules() =>
+        PauseInFullscreen ||
+        PauseWhenSteamRunning ||
+        PauseWhenDs4WindowsRunning ||
+        AlwaysPauseFor.Count > 0;
+
     public Settings Normalize()
     {
-        int normalizedVersion = Version > 0 ? Version : CurrentVersion;
+        bool migrateFromV1 = Version == 1;
+        int normalizedVersion = Version >= CurrentVersion ? Version : CurrentVersion;
         double normalizedSensitivity = NormalizeDouble(Sensitivity, DefaultSensitivity, MinSensitivity, MaxSensitivity);
         double normalizedAcceleration = NormalizeDouble(Acceleration, DefaultAcceleration, MinAcceleration, MaxAcceleration);
         double normalizedScrollSpeed = NormalizeDouble(ScrollSpeed, DefaultScrollSpeed, MinScrollSpeed, MaxScrollSpeed);
@@ -66,6 +73,8 @@ public sealed record Settings
             Acceleration = normalizedAcceleration,
             ScrollSpeed = normalizedScrollSpeed,
             ToggleCombo = normalizedCombo,
+            PauseInFullscreen = migrateFromV1 ? false : PauseInFullscreen,
+            PauseWhenSteamRunning = migrateFromV1 ? false : PauseWhenSteamRunning,
             AlwaysPauseFor = normalizedAlwaysPause,
         };
     }

@@ -22,10 +22,11 @@ public sealed class SettingsTests
         Assert.Equal(ToggleCombo.MuteClick, defaults.ToggleCombo);
         Assert.True(defaults.VirtualKeyboardShortcut);
         Assert.False(defaults.StartWithWindows);
-        Assert.True(defaults.PauseInFullscreen);
+        Assert.False(defaults.PauseInFullscreen);
         Assert.Empty(defaults.AlwaysPauseFor);
-        Assert.True(defaults.PauseWhenSteamRunning);
+        Assert.False(defaults.PauseWhenSteamRunning);
         Assert.False(defaults.PauseWhenDs4WindowsRunning);
+        Assert.False(defaults.HasAnyAutoPauseRules());
     }
 
     [Fact]
@@ -49,6 +50,7 @@ public sealed class SettingsTests
         Assert.Equal(Settings.MinScrollSpeed, normalized.ScrollSpeed);
         Assert.Equal(ToggleCombo.MuteClick, normalized.ToggleCombo);
         Assert.Equal(["game.exe", "other.exe"], normalized.AlwaysPauseFor);
+        Assert.True(normalized.HasAnyAutoPauseRules());
     }
 
     [Fact]
@@ -62,12 +64,13 @@ public sealed class SettingsTests
             ToggleCombo = ToggleCombo.PsClick,
             VirtualKeyboardShortcut = false,
             AlwaysPauseFor = ["retroarch.exe"],
-            PauseWhenSteamRunning = false,
+            PauseInFullscreen = true,
+            PauseWhenSteamRunning = true,
             PauseWhenDs4WindowsRunning = true,
         };
 
         string json = SettingsStore.Serialize(original);
-        Assert.Contains("\"Version\": 1", json, StringComparison.Ordinal);
+        Assert.Contains("\"Version\": 2", json, StringComparison.Ordinal);
         Assert.Contains("\"PsClick\"", json, StringComparison.Ordinal);
         Assert.Contains("\"VirtualKeyboardShortcut\": false", json, StringComparison.Ordinal);
 
@@ -79,25 +82,52 @@ public sealed class SettingsTests
         Assert.Equal(original.ToggleCombo, restored.ToggleCombo);
         Assert.Equal(original.VirtualKeyboardShortcut, restored.VirtualKeyboardShortcut);
         Assert.Equal(original.AlwaysPauseFor, restored.AlwaysPauseFor);
+        Assert.Equal(original.PauseInFullscreen, restored.PauseInFullscreen);
         Assert.Equal(original.PauseWhenSteamRunning, restored.PauseWhenSteamRunning);
         Assert.Equal(original.PauseWhenDs4WindowsRunning, restored.PauseWhenDs4WindowsRunning);
     }
 
     [Fact]
-    public void Deserialize_LegacyV100JsonWithoutVirtualKeyboardShortcut_DefaultsToTrue()
+    public void Load_LegacyV1Json_MigratesToV2WithGamesAndSteamAlwaysActiveWhilePreservingUserSettings()
     {
-        const string legacyJson = """
+        string tempDir = Path.Combine(Path.GetTempPath(), $"dstouchmouse-migrate-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        string filePath = Path.Combine(tempDir, "settings.json");
+
+        try
+        {
+            const string legacyJson = """
+                {
+                  "Version": 1,
+                  "Sensitivity": 1.25,
+                  "ToggleCombo": "MuteClick",
+                  "StartWithWindows": true,
+                  "PauseInFullscreen": true,
+                  "PauseWhenSteamRunning": true,
+                  "PauseWhenDs4WindowsRunning": true
+                }
+                """;
+            File.WriteAllText(filePath, legacyJson);
+
+            SettingsLoadResult result = SettingsStore.Load(filePath);
+
+            Assert.False(result.WasCorrupted);
+            Assert.True(result.WasMigrated);
+            Assert.Equal(Settings.CurrentVersion, result.Settings.Version);
+            Assert.Equal(1.25, result.Settings.Sensitivity);
+            Assert.True(result.Settings.StartWithWindows);
+            Assert.True(result.Settings.VirtualKeyboardShortcut);
+            Assert.False(result.Settings.PauseInFullscreen);
+            Assert.False(result.Settings.PauseWhenSteamRunning);
+            Assert.True(result.Settings.PauseWhenDs4WindowsRunning);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
             {
-              "Version": 1,
-              "Sensitivity": 1.25,
-              "ToggleCombo": "MuteClick"
+                Directory.Delete(tempDir, recursive: true);
             }
-            """;
-
-        Settings restored = SettingsStore.Deserialize(legacyJson);
-
-        Assert.Equal(1.25, restored.Sensitivity);
-        Assert.True(restored.VirtualKeyboardShortcut);
+        }
     }
 
     [Fact]
