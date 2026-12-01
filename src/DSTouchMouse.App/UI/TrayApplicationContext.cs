@@ -57,6 +57,19 @@ internal sealed class TrayApplicationContext : ApplicationContext
             settings = settings with { StartWithWindows = startupEnabled };
         }
 
+        if (loadResult.WasMigrated)
+        {
+            _logger.Info("Configurações migradas da versão 1 para a versão 2 (touchpad ativo em jogos e com Steam aberta por padrão).");
+            try
+            {
+                SettingsStore.Save(AppPaths.SettingsFilePath, settings);
+            }
+            catch (Exception ex)
+            {
+                _logger.Warn($"Não foi possível salvar settings.json migrado: {ex.Message}");
+            }
+        }
+
         _virtualKeyboard = new WindowsVirtualKeyboard(_logger, PostToUiThread);
 
         _hidService = new DualSenseHidService(settings, new SendInputMouse(), _logger);
