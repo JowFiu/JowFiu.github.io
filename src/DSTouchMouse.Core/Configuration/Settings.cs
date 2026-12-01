@@ -40,6 +40,8 @@ public sealed record Settings
 
     public bool VirtualKeyboardShortcut { get; init; } = true;
 
+    public PsButtonActionMode PsButtonAction { get; init; } = PsButtonActionMode.MinimizeNonSteamNativeSteam;
+
     public bool StartWithWindows { get; init; }
 
     public bool PauseInFullscreen { get; init; }
@@ -64,6 +66,9 @@ public sealed record Settings
         double normalizedAcceleration = NormalizeDouble(Acceleration, DefaultAcceleration, MinAcceleration, MaxAcceleration);
         double normalizedScrollSpeed = NormalizeDouble(ScrollSpeed, DefaultScrollSpeed, MinScrollSpeed, MaxScrollSpeed);
         ToggleCombo normalizedCombo = Enum.IsDefined(ToggleCombo) ? ToggleCombo : ToggleCombo.MuteClick;
+        PsButtonActionMode normalizedPsButtonAction = Enum.IsDefined(PsButtonAction)
+            ? PsButtonAction
+            : PsButtonActionMode.MinimizeNonSteamNativeSteam;
         string[] normalizedAlwaysPause = NormalizeProcessList(AlwaysPauseFor);
 
         return this with
@@ -73,6 +78,7 @@ public sealed record Settings
             Acceleration = normalizedAcceleration,
             ScrollSpeed = normalizedScrollSpeed,
             ToggleCombo = normalizedCombo,
+            PsButtonAction = normalizedPsButtonAction,
             PauseInFullscreen = migrateFromV1 ? false : PauseInFullscreen,
             PauseWhenSteamRunning = migrateFromV1 ? false : PauseWhenSteamRunning,
             AlwaysPauseFor = normalizedAlwaysPause,

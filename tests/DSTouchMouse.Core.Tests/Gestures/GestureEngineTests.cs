@@ -714,6 +714,130 @@ public sealed class GestureEngineTests
     }
 
     [Fact]
+    public void PsButtonQuickTap_EmitsPsButtonPressedOnReleaseUpTo450Ms()
+    {
+        var engine = new GestureEngine(Settings.Default);
+        Span<GestureAction> actions = stackalloc GestureAction[GestureEngine.MaxActionsPerFrame];
+
+        // Press PS at 0 ms -> does not emit yet (waits for release to distinguish quick tap from hold)
+        Assert.Equal(0, engine.ProcessFrame(
+            new TouchFrame(Ms(0), TouchPoint.Inactive, TouchPoint.Inactive, PsButton: true),
+            actions));
+
+        // Still held at 120 ms -> no action
+        Assert.Equal(0, engine.ProcessFrame(
+            new TouchFrame(Ms(120), TouchPoint.Inactive, TouchPoint.Inactive, PsButton: true),
+            actions));
+
+        // Released at 200 ms -> emits PsButtonPressed
+        int count = engine.ProcessFrame(
+            new TouchFrame(Ms(200), TouchPoint.Inactive, TouchPoint.Inactive, PsButton: false),
+            actions);
+        Assert.Equal(1, count);
+        Assert.Equal(GestureAction.PsButtonPressed(), actions[0]);
+
+        // Exact boundary 450 ms -> still emits
+        Assert.Equal(0, engine.ProcessFrame(
+            new TouchFrame(Ms(1000), TouchPoint.Inactive, TouchPoint.Inactive, PsButton: true),
+            actions));
+        count = engine.ProcessFrame(
+            new TouchFrame(Ms(1450), TouchPoint.Inactive, TouchPoint.Inactive, PsButton: false),
+            actions);
+        Assert.Equal(1, count);
+        Assert.Equal(GestureAction.PsButtonPressed(), actions[0]);
+    }
+
+    [Fact]
+    public void PsButtonLongHold_Over450MsOrControllerPowerOffHold_NeverTriggers()
+    {
+        var engine = new GestureEngine(Settings.Default);
+        Span<GestureAction> actions = stackalloc GestureAction[GestureEngine.MaxActionsPerFrame];
+
+        // Slightly over threshold (451 ms)
+        Assert.Equal(0, engine.ProcessFrame(
+            new TouchFrame(Ms(0), TouchPoint.Inactive, TouchPoint.Inactive, PsButton: true),
+            actions));
+        Assert.Equal(0, engine.ProcessFrame(
+            new TouchFrame(Ms(451), TouchPoint.Inactive, TouchPoint.Inactive, PsButton: false),
+            actions));
+
+        // 10-second Bluetooth power-off hold
+        Assert.Equal(0, engine.ProcessFrame(
+            new TouchFrame(Ms(2000), TouchPoint.Inactive, TouchPoint.Inactive, PsButton: true),
+            actions));
+        Assert.Equal(0, engine.ProcessFrame(
+            new TouchFrame(Ms(6000), TouchPoint.Inactive, TouchPoint.Inactive, PsButton: true),
+            actions));
+        Assert.Equal(0, engine.ProcessFrame(
+            new TouchFrame(Ms(12000), TouchPoint.Inactive, TouchPoint.Inactive, PsButton: false),
+            actions));
+    }
+
+    [Fact]
+    public void PsButton_WhenUsedWithToggleComboPsClick_EmitsOnlyToggleRequested()
+    {
+        var engine = new GestureEngine(Settings.Default with { ToggleCombo = ToggleCombo.PsClick });
+        Span<GestureAction> actions = stackalloc GestureAction[GestureEngine.MaxActionsPerFrame];
+
+        // Hold PS
+        Assert.Equal(0, engine.ProcessFrame(
+            new TouchFrame(Ms(0), TouchPoint.Inactive, TouchPoint.Inactive, PsButton: true),
+            actions));
+
+        // Click touchpad while holding PS -> ToggleRequested
+        int count = engine.ProcessFrame(
+            new TouchFrame(Ms(80), TouchPoint.Inactive, TouchPoint.Inactive, TouchpadClick: true, PsButton: true),
+            actions);
+        Assert.Equal(1, count);
+        Assert.Equal(GestureAction.ToggleRequested(), actions[0]);
+
+        // Release both within 450 ms -> must NOT emit PsButtonPressed
+        count = engine.ProcessFrame(
+            new TouchFrame(Ms(160), TouchPoint.Inactive, TouchPoint.Inactive, TouchpadClick: false, PsButton: false),
+            actions);
+        Assert.Equal(0, count);
+    }
+
+    [Fact]
+    public void PsButton_SuppressedWhenOffOrPausedOrHeldAcrossUnpause()
+    {
+        Span<GestureAction> actions = stackalloc GestureAction[GestureEngine.MaxActionsPerFrame];
+
+        // Disabled via Settings
+        var offEngine = new GestureEngine(Settings.Default with { PsButtonAction = PsButtonActionMode.Off });
+        Assert.Equal(0, offEngine.ProcessFrame(
+            new TouchFrame(Ms(0), TouchPoint.Inactive, TouchPoint.Inactive, PsButton: true),
+            actions));
+        Assert.Equal(0, offEngine.ProcessFrame(
+            new TouchFrame(Ms(100), TouchPoint.Inactive, TouchPoint.Inactive, PsButton: false),
+            actions));
+
+        // Paused while pressing PS, then unpaused before release -> suppressed
+        var pausedEngine = new GestureEngine(Settings.Default);
+        pausedEngine.SetPaused(true, actions);
+
+        Assert.Equal(0, pausedEngine.ProcessFrame(
+            new TouchFrame(Ms(0), TouchPoint.Inactive, TouchPoint.Inactive, PsButton: true),
+            actions));
+
+        pausedEngine.SetPaused(false, actions);
+
+        Assert.Equal(0, pausedEngine.ProcessFrame(
+            new TouchFrame(Ms(100), TouchPoint.Inactive, TouchPoint.Inactive, PsButton: false),
+            actions));
+
+        // Fresh tap after unpause works cleanly
+        Assert.Equal(0, pausedEngine.ProcessFrame(
+            new TouchFrame(Ms(200), TouchPoint.Inactive, TouchPoint.Inactive, PsButton: true),
+            actions));
+        int count = pausedEngine.ProcessFrame(
+            new TouchFrame(Ms(300), TouchPoint.Inactive, TouchPoint.Inactive, PsButton: false),
+            actions);
+        Assert.Equal(1, count);
+        Assert.Equal(GestureAction.PsButtonPressed(), actions[0]);
+    }
+
+    [Fact]
     public void ProcessFrame_ZeroHeapAllocations_OverTenThousandFrames()
     {
         var engine = new GestureEngine(Settings.Default with { Acceleration = 0.5 });
@@ -753,9 +877,9 @@ public sealed class GestureEngineTests
         total += engine.ProcessFrame(new TouchFrame(Ms(baseMs + 16), Finger(id0, 460, 420), TouchPoint.Inactive), buffer);
         total += engine.ProcessFrame(new TouchFrame(Ms(baseMs + 24), TouchPoint.Inactive, TouchPoint.Inactive, SquareButton: true, CrossButton: true, L1Button: true, R1Button: true), buffer);
 
-        // Quick tap (and release chord)
-        total += engine.ProcessFrame(new TouchFrame(Ms(baseMs + 32), Finger(id1, 500, 500), TouchPoint.Inactive), buffer);
-        total += engine.ProcessFrame(new TouchFrame(Ms(baseMs + 60), TouchPoint.Inactive, TouchPoint.Inactive), buffer);
+        // Quick tap (and release chord) + quick PS button tap
+        total += engine.ProcessFrame(new TouchFrame(Ms(baseMs + 32), Finger(id1, 500, 500), TouchPoint.Inactive, PsButton: true), buffer);
+        total += engine.ProcessFrame(new TouchFrame(Ms(baseMs + 60), TouchPoint.Inactive, TouchPoint.Inactive, PsButton: false), buffer);
 
         // Two-finger scroll
         total += engine.ProcessFrame(new TouchFrame(Ms(baseMs + 350), Finger(id0, 500, 300), Finger(id1, 700, 300)), buffer);
