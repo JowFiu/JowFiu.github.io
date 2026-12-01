@@ -4,6 +4,17 @@ Todas as mudanças notáveis do **DSTouchMouse** serão documentadas neste arqui
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.3.1] — 2026-12-01
+
+### Corrigido
+
+- **Inicialização automática com o Windows confiável após desligar/reiniciar o PC**:
+  - `StartWithWindows` agora vem **ativado (`true`) por padrão** (com migração única `Version: 1/2 → 3` para quem atualiza de versões anteriores, preservando normalmente o desmarque manual caso o usuário opte por desativar).
+  - **Auto-reparo do caminho em `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`**: a cada abertura do app com *Iniciar com o Windows* ativado, `WindowsStartupManager.EnsureRegistered` verifica se o registro aponta exatamente para o `DSTouchMouse.exe` atual — corrigindo automaticamente casos em que o usuário baixou uma versão nova (`DSTouchMouse (1).exe`), moveu o arquivo ou apagou a versão antiga.
+  - **Detecção e reparo de `StartupApproved\Run`**: verifica o sinalizador binário do Gerenciador de Tarefas do Windows (`HKCU\...\Explorer\StartupApproved\Run`) e reabilita a entrada quando marcada como desativada pelo Windows, evitando que o menu mostre "Iniciar com o Windows" marcado enquanto o Windows bloqueia a inicialização.
+  - **Encerramento limpo ao desligar o Windows**: `TrayApplicationContext` agora trata `SystemEvents.SessionEnding` para soltar botões pressionados e encerrar a thread de bandeja com segurança.
+  - **Visibilidade no Diagnóstico**: nova linha **"Inicialização:"** na janela **Diagnóstico...** indicando em tempo real se a inicialização automática está ativa no caminho atual, desatualizada ou desativada no Gerenciador de Tarefas do Windows.
+
 ## [1.3.0] — 2026-12-01
 
 ### Adicionado

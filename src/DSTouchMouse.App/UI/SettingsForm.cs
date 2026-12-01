@@ -363,12 +363,15 @@ internal sealed class SettingsForm : Form
         {
             Text = "Iniciar com o Windows (usuário atual, sem administrador)",
             AutoSize = true,
-            Margin = new Padding(3, 8, 3, 2),
+            Margin = new Padding(3, 8, 3, 1),
         };
+        var startupNote = CreateNoteLabel(
+            "Ligado por padrão: mantém o registro HKCU atualizado automaticamente se você mover ou atualizar o DSTouchMouse.exe.");
 
         systemLayout.Controls.Add(_fullBluetoothCheck);
         systemLayout.Controls.Add(btWarningLabel);
         systemLayout.Controls.Add(_startWithWindowsCheck);
+        systemLayout.Controls.Add(startupNote);
         systemGroup.Controls.Add(systemLayout);
         content.Controls.Add(systemGroup);
 
