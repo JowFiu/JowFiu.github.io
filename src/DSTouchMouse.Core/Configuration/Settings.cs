@@ -2,7 +2,7 @@ namespace DSTouchMouse.Core.Configuration;
 
 public sealed record Settings
 {
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     public const double MinSensitivity = 0.2;
     public const double MaxSensitivity = 3.0;
@@ -42,7 +42,7 @@ public sealed record Settings
 
     public PsButtonActionMode PsButtonAction { get; init; } = PsButtonActionMode.MinimizeNonSteamNativeSteam;
 
-    public bool StartWithWindows { get; init; }
+    public bool StartWithWindows { get; init; } = true;
 
     public bool PauseInFullscreen { get; init; }
 
@@ -61,6 +61,7 @@ public sealed record Settings
     public Settings Normalize()
     {
         bool migrateFromV1 = Version == 1;
+        bool migrateFromPreV3 = Version is 1 or 2;
         int normalizedVersion = Version >= CurrentVersion ? Version : CurrentVersion;
         double normalizedSensitivity = NormalizeDouble(Sensitivity, DefaultSensitivity, MinSensitivity, MaxSensitivity);
         double normalizedAcceleration = NormalizeDouble(Acceleration, DefaultAcceleration, MinAcceleration, MaxAcceleration);
@@ -79,6 +80,7 @@ public sealed record Settings
             ScrollSpeed = normalizedScrollSpeed,
             ToggleCombo = normalizedCombo,
             PsButtonAction = normalizedPsButtonAction,
+            StartWithWindows = migrateFromPreV3 ? true : StartWithWindows,
             PauseInFullscreen = migrateFromV1 ? false : PauseInFullscreen,
             PauseWhenSteamRunning = migrateFromV1 ? false : PauseWhenSteamRunning,
             AlwaysPauseFor = normalizedAlwaysPause,

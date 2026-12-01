@@ -42,7 +42,7 @@ public static class SettingsStore
             string json = File.ReadAllText(filePath);
             Settings raw = JsonSerializer.Deserialize<Settings>(json, SerializerOptions)
                 ?? throw new JsonException("O conteúdo JSON de configurações é nulo.");
-            bool wasMigrated = raw.Version == 1;
+            bool wasMigrated = raw.Version > 0 && raw.Version < Settings.CurrentVersion;
             Settings loaded = raw.Normalize();
             return new SettingsLoadResult(loaded, false, null, null, wasMigrated);
         }

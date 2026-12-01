@@ -22,7 +22,7 @@ public sealed class SettingsTests
         Assert.Equal(ToggleCombo.MuteClick, defaults.ToggleCombo);
         Assert.True(defaults.VirtualKeyboardShortcut);
         Assert.Equal(PsButtonActionMode.MinimizeNonSteamNativeSteam, defaults.PsButtonAction);
-        Assert.False(defaults.StartWithWindows);
+        Assert.True(defaults.StartWithWindows);
         Assert.False(defaults.PauseInFullscreen);
         Assert.Empty(defaults.AlwaysPauseFor);
         Assert.False(defaults.PauseWhenSteamRunning);
@@ -67,6 +67,7 @@ public sealed class SettingsTests
             ToggleCombo = ToggleCombo.PsClick,
             VirtualKeyboardShortcut = false,
             PsButtonAction = PsButtonActionMode.MinimizeNonSteamSendShiftTab,
+            StartWithWindows = false,
             AlwaysPauseFor = ["retroarch.exe"],
             PauseInFullscreen = true,
             PauseWhenSteamRunning = true,
@@ -74,10 +75,11 @@ public sealed class SettingsTests
         };
 
         string json = SettingsStore.Serialize(original);
-        Assert.Contains("\"Version\": 2", json, StringComparison.Ordinal);
+        Assert.Contains("\"Version\": 3", json, StringComparison.Ordinal);
         Assert.Contains("\"PsClick\"", json, StringComparison.Ordinal);
         Assert.Contains("\"VirtualKeyboardShortcut\": false", json, StringComparison.Ordinal);
         Assert.Contains("\"MinimizeNonSteamSendShiftTab\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"StartWithWindows\": false", json, StringComparison.Ordinal);
 
         Settings restored = SettingsStore.Deserialize(json);
         Assert.Equal(original.Version, restored.Version);
@@ -87,6 +89,7 @@ public sealed class SettingsTests
         Assert.Equal(original.ToggleCombo, restored.ToggleCombo);
         Assert.Equal(original.VirtualKeyboardShortcut, restored.VirtualKeyboardShortcut);
         Assert.Equal(original.PsButtonAction, restored.PsButtonAction);
+        Assert.Equal(original.StartWithWindows, restored.StartWithWindows);
         Assert.Equal(original.AlwaysPauseFor, restored.AlwaysPauseFor);
         Assert.Equal(original.PauseInFullscreen, restored.PauseInFullscreen);
         Assert.Equal(original.PauseWhenSteamRunning, restored.PauseWhenSteamRunning);
@@ -94,7 +97,7 @@ public sealed class SettingsTests
     }
 
     [Fact]
-    public void Load_LegacyV1Json_MigratesToV2WithGamesAndSteamAlwaysActiveWhilePreservingUserSettings()
+    public void Load_LegacyV1Json_MigratesToV3WithGamesAndSteamAlwaysActiveAndAutostartEnabled()
     {
         string tempDir = Path.Combine(Path.GetTempPath(), $"dstouchmouse-migrate-{Guid.NewGuid():N}");
         Directory.CreateDirectory(tempDir);
@@ -107,7 +110,7 @@ public sealed class SettingsTests
                   "Version": 1,
                   "Sensitivity": 1.25,
                   "ToggleCombo": "MuteClick",
-                  "StartWithWindows": true,
+                  "StartWithWindows": false,
                   "PauseInFullscreen": true,
                   "PauseWhenSteamRunning": true,
                   "PauseWhenDs4WindowsRunning": true
@@ -127,6 +130,48 @@ public sealed class SettingsTests
             Assert.False(result.Settings.PauseInFullscreen);
             Assert.False(result.Settings.PauseWhenSteamRunning);
             Assert.True(result.Settings.PauseWhenDs4WindowsRunning);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void Load_LegacyV2Json_MigratesToV3EnablingAutostartWhileV3PreservesExplicitOptOut()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"dstouchmouse-migrate-v2-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        string filePath = Path.Combine(tempDir, "settings.json");
+
+        try
+        {
+            const string v2Json = """
+                {
+                  "Version": 2,
+                  "Sensitivity": 1.5,
+                  "StartWithWindows": false,
+                  "PauseInFullscreen": true
+                }
+                """;
+            File.WriteAllText(filePath, v2Json);
+
+            SettingsLoadResult migrated = SettingsStore.Load(filePath);
+            Assert.True(migrated.WasMigrated);
+            Assert.Equal(3, migrated.Settings.Version);
+            Assert.Equal(1.5, migrated.Settings.Sensitivity);
+            Assert.True(migrated.Settings.StartWithWindows);
+            Assert.True(migrated.Settings.PauseInFullscreen);
+
+            // Explicit opt-out in v3 MUST be preserved without migrating back to true
+            SettingsStore.Save(filePath, migrated.Settings with { StartWithWindows = false });
+            SettingsLoadResult v3Reloaded = SettingsStore.Load(filePath);
+            Assert.False(v3Reloaded.WasMigrated);
+            Assert.Equal(3, v3Reloaded.Settings.Version);
+            Assert.False(v3Reloaded.Settings.StartWithWindows);
         }
         finally
         {
