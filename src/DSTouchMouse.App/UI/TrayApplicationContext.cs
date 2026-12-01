@@ -43,6 +43,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         _uiMarshalControl.CreateControl();
         _ = _uiMarshalControl.Handle;
 
+        bool settingsFileExisted = File.Exists(AppPaths.SettingsFilePath);
         SettingsLoadResult loadResult = SettingsStore.Load(AppPaths.SettingsFilePath);
         Settings settings = loadResult.Settings;
 
@@ -51,23 +52,42 @@ internal sealed class TrayApplicationContext : ApplicationContext
             _logger.Warn(loadResult.WarningMessage);
         }
 
-        // Sincroniza flag StartWithWindows com o estado real do registro HKCU.
-        bool startupEnabled = WindowsStartupManager.IsEnabled();
-        if (settings.StartWithWindows != startupEnabled)
+        bool shouldSaveSettings = loadResult.WasMigrated || !settingsFileExisted;
+
+        // Sincroniza e repara a entrada de inicialização com o Windows (atualiza caminho se o .exe mudou de pasta/nome
+        // e reabilita caso StartupApproved\Run tenha ficado desativado).
+        if (settings.StartWithWindows)
         {
-            settings = settings with { StartWithWindows = startupEnabled };
+            StartupRegistrationStatus startupStatus = WindowsStartupManager.EnsureRegistered(_logger);
+            if (startupStatus.State != StartupRegistrationState.ActiveCurrentPath)
+            {
+                settings = settings with { StartWithWindows = false };
+                shouldSaveSettings = true;
+            }
+        }
+        else
+        {
+            StartupRegistrationStatus startupStatus = WindowsStartupManager.InspectStatus();
+            if (startupStatus.State != StartupRegistrationState.NotRegistered)
+            {
+                _ = WindowsStartupManager.SetEnabled(false, _logger);
+            }
         }
 
-        if (loadResult.WasMigrated)
+        if (shouldSaveSettings)
         {
-            _logger.Info("Configurações migradas da versão 1 para a versão 2 (touchpad ativo em jogos e com Steam aberta por padrão).");
+            if (loadResult.WasMigrated)
+            {
+                _logger.Info($"Configurações migradas para a versão {Settings.CurrentVersion} (touchpad sempre ativo e inicialização automática com o Windows ativada por padrão).");
+            }
+
             try
             {
                 SettingsStore.Save(AppPaths.SettingsFilePath, settings);
             }
             catch (Exception ex)
             {
-                _logger.Warn($"Não foi possível salvar settings.json migrado: {ex.Message}");
+                _logger.Warn($"Não foi possível salvar settings.json: {ex.Message}");
             }
         }
 
@@ -121,6 +141,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
         SystemEvents.SessionSwitch += OnSessionSwitch;
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        SystemEvents.SessionEnding += OnSessionEnding;
 
         UpdateTrayVisuals();
         _hidService.Start();
@@ -259,9 +280,20 @@ internal sealed class TrayApplicationContext : ApplicationContext
         Settings normalized = updated.Normalize();
         bool previousStartup = _hidService.CurrentSettings.StartWithWindows;
 
-        if (normalized.StartWithWindows != previousStartup)
+        if (normalized.StartWithWindows)
         {
-            bool ok = WindowsStartupManager.SetEnabled(normalized.StartWithWindows, _logger);
+            if (!previousStartup || !WindowsStartupManager.IsEnabled())
+            {
+                StartupRegistrationStatus status = WindowsStartupManager.EnsureRegistered(_logger);
+                if (status.State != StartupRegistrationState.ActiveCurrentPath)
+                {
+                    normalized = normalized with { StartWithWindows = false };
+                }
+            }
+        }
+        else if (previousStartup || WindowsStartupManager.InspectStatus().State != StartupRegistrationState.NotRegistered)
+        {
+            bool ok = WindowsStartupManager.SetEnabled(false, _logger);
             if (!ok)
             {
                 normalized = normalized with { StartWithWindows = WindowsStartupManager.IsEnabled() };
@@ -329,6 +361,13 @@ internal sealed class TrayApplicationContext : ApplicationContext
         }
     }
 
+    private void OnSessionEnding(object sender, SessionEndingEventArgs e)
+    {
+        _logger.Info($"Encerramento de sessão do Windows ({e.Reason}); soltando botões e encerrando com segurança.");
+        _hidService.ReleaseButtonsAndReset();
+        ExitThread();
+    }
+
     private void ExitApplication()
     {
         _logger.Info("Encerramento solicitado pelo usuário.");
@@ -362,6 +401,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
         SystemEvents.SessionSwitch -= OnSessionSwitch;
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+        SystemEvents.SessionEnding -= OnSessionEnding;
         _hidService.StateChanged -= OnHidStateChanged;
         _hidService.VirtualKeyboardToggleRequested -= OnVirtualKeyboardToggleRequested;
         _hidService.PsButtonPressed -= OnPsButtonPressed;

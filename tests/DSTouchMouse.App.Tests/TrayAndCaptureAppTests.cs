@@ -136,6 +136,13 @@ public sealed class TrayAndCaptureAppTests
     }
 
     [Fact]
+    public void WindowsStartupManager_InspectStatus_ReturnsValidStateOnWindows()
+    {
+        DSTouchMouse.Core.Diagnostics.StartupRegistrationStatus status = WindowsStartupManager.InspectStatus();
+        Assert.True(Enum.IsDefined(status.State));
+    }
+
+    [Fact]
     public void PsButtonGameActionService_ProcessEntry32WSizeIs568BytesOn64BitWindows()
     {
         if (Environment.Is64BitProcess)

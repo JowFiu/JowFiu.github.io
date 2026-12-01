@@ -16,5 +16,6 @@ public sealed class AppFoundationTests
         Assert.False(Settings.Default.PauseWhenSteamRunning);
         Assert.False(Settings.Default.PauseWhenDs4WindowsRunning);
         Assert.Equal(PsButtonActionMode.MinimizeNonSteamNativeSteam, Settings.Default.PsButtonAction);
+        Assert.True(Settings.Default.StartWithWindows);
     }
 }

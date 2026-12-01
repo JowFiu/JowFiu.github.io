@@ -23,10 +23,12 @@ internal sealed class DiagnosticsForm : Form
     private readonly Label _pauseReasonsValue;
     private readonly Label _versionValue;
     private readonly Label _steamValue;
+    private readonly Label _startupValue;
     private readonly Label _alertValue;
     private readonly Label _steamTipLabel;
-    private long _lastSteamCheckTicks;
+    private long _lastSystemCheckTicks;
     private SteamCoexistenceState _cachedSteamState;
+    private StartupRegistrationStatus _cachedStartupStatus;
 
     private readonly TouchpadVisualizerPanel _touchpadVisualizer;
     private readonly Label _touch0Value;
@@ -113,6 +115,23 @@ internal sealed class DiagnosticsForm : Form
         infoTable.Controls.Add(_steamValue, 1, 4);
         infoTable.SetColumnSpan(_steamValue, 3);
 
+        var startupTitle = new Label
+        {
+            Text = "Inicialização:",
+            AutoSize = true,
+            Font = _boldFont,
+            Margin = new Padding(3, 3, 3, 3),
+        };
+        _startupValue = new Label
+        {
+            Text = "—",
+            AutoSize = true,
+            Margin = new Padding(3, 3, 8, 3),
+        };
+        infoTable.Controls.Add(startupTitle, 0, 5);
+        infoTable.Controls.Add(_startupValue, 1, 5);
+        infoTable.SetColumnSpan(_startupValue, 3);
+
         _alertValue = new Label
         {
             AutoSize = true,
@@ -121,7 +140,7 @@ internal sealed class DiagnosticsForm : Form
             Margin = new Padding(3, 6, 3, 2),
             Visible = false,
         };
-        infoTable.Controls.Add(_alertValue, 0, 5);
+        infoTable.Controls.Add(_alertValue, 0, 6);
         infoTable.SetColumnSpan(_alertValue, 4);
 
         _steamTipLabel = new Label
@@ -132,7 +151,7 @@ internal sealed class DiagnosticsForm : Form
             Margin = new Padding(3, 4, 3, 2),
             Visible = false,
         };
-        infoTable.Controls.Add(_steamTipLabel, 0, 6);
+        infoTable.Controls.Add(_steamTipLabel, 0, 7);
         infoTable.SetColumnSpan(_steamTipLabel, 4);
 
         infoGroup.Controls.Add(infoTable);
@@ -357,11 +376,12 @@ internal sealed class DiagnosticsForm : Form
         _pauseReasonsValue.Text = PauseEvaluator.FormatStatusPtBr(snap.PauseReasons);
 
         long nowTicks = Stopwatch.GetTimestamp();
-        if (_lastSteamCheckTicks == 0 ||
-            Stopwatch.GetElapsedTime(_lastSteamCheckTicks, nowTicks).TotalSeconds >= 2.0)
+        if (_lastSystemCheckTicks == 0 ||
+            Stopwatch.GetElapsedTime(_lastSystemCheckTicks, nowTicks).TotalSeconds >= 2.0)
         {
-            _lastSteamCheckTicks = nowTicks;
+            _lastSystemCheckTicks = nowTicks;
             _cachedSteamState = SteamStatusInspector.Inspect();
+            _cachedStartupStatus = WindowsStartupManager.InspectStatus();
         }
 
         bool pauseWhenSteam = _hidService.CurrentSettings.PauseWhenSteamRunning;
@@ -370,9 +390,19 @@ internal sealed class DiagnosticsForm : Form
             ? Color.FromArgb(185, 28, 28)
             : Control.DefaultForeColor;
 
-        if (!string.IsNullOrWhiteSpace(snap.AlertMessage))
+        _startupValue.Text = StartupRegistrationEvaluator.FormatDiagnosticsSummary(_cachedStartupStatus);
+        _startupValue.ForeColor = _cachedStartupStatus.State is StartupRegistrationState.DisabledByWindows or StartupRegistrationState.StalePath
+            ? Color.FromArgb(185, 28, 28)
+            : Control.DefaultForeColor;
+
+        string? startupWarning = StartupRegistrationEvaluator.FormatDiagnosticsWarning(_cachedStartupStatus);
+        string? combinedAlert = !string.IsNullOrWhiteSpace(snap.AlertMessage)
+            ? snap.AlertMessage
+            : startupWarning;
+
+        if (!string.IsNullOrWhiteSpace(combinedAlert))
         {
-            _alertValue.Text = snap.AlertMessage;
+            _alertValue.Text = combinedAlert;
             _alertValue.Visible = true;
         }
         else
