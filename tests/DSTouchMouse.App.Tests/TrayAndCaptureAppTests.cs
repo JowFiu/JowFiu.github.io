@@ -127,4 +127,11 @@ public sealed class TrayAndCaptureAppTests
     {
         Assert.Equal(expected, WindowsVirtualKeyboard.IsRectVisible(left, top, right, bottom));
     }
+
+    [Fact]
+    public void SteamStatusInspector_InspectsWithoutErrorOnWindows()
+    {
+        DSTouchMouse.Core.Diagnostics.SteamCoexistenceState state = SteamStatusInspector.Inspect();
+        Assert.True(Enum.IsDefined(state));
+    }
 }

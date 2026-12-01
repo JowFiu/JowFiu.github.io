@@ -91,14 +91,22 @@ Clique com o botão direito no ícone da bandeja e escolha **Configurações...*
 
 ---
 
-## Usando com Steam
+## Usando com Steam (e Steam Big Picture / Launchers de Jogos)
 
-Por padrão, o DSTouchMouse **mantém o touchpad ativo 100% do tempo**, inclusive com a Steam e jogos abertos, sem interferir nos analógicos, gatilhos ou botões do controle nos jogos.
+Por padrão, o DSTouchMouse **mantém o touchpad ativo 100% do tempo** — na área de trabalho, na Steam, no **Steam Big Picture**, em **launchers de jogos** (como o botão **"Play"** do Skyrim) e dentro dos jogos — sem interferir nos analógicos, gatilhos ou botões padrão do controle.
 
-Se você notar o cursor andando em dobro ou cliques duplicados **na área de trabalho** enquanto a Steam está aberta (porque o *layout de área de trabalho* da própria Steam também transforma o touchpad em mouse), escolha uma das opções abaixo:
+### Configuração recomendada na Steam (sem conflitos)
 
-1. **Recomendado (mantém o DSTouchMouse ativo 100% do tempo)**: desative o touchpad como mouse na Steam (*Steam → Configurações → Controle → Layout da área de trabalho → Editar / Desativar o touchpad como mouse*); **ou**
-2. Marque a opção **"Pausar enquanto a Steam estiver aberta"** nas Configurações do DSTouchMouse para pausar automaticamente enquanto a Steam estiver aberta.
+Se o controle ficar estranho ou o mouse duplicar/não clicar quando a Steam abre, desligue apenas o modo mouse da Steam fora dos jogos:
+
+1. Abra a **Steam** com o controle conectado e vá em **Steam → Configurações → Controle**.
+2. Role até a seção **Layouts de controle fora de jogos**.
+3. Em **Layout da área de trabalho**, clique em **Editar → ícone de engrenagem (⚙) → Desativar Entrada Steam → Confirmar**.
+4. *(Opcional)* Faça o mesmo em **Layout de atalhos do botão guia** para evitar atalhos acidentais.
+5. Mantenha **Suporte a controles de PlayStation** (na mesma tela) em **Ativado em jogos sem suporte** (ou **Ativado**) para o controle continuar funcionando normalmente no Big Picture e em todos os jogos.
+6. Garanta que a Steam **não** esteja marcada como **"Executar como administrador"** (clique direito no atalho da Steam → *Propriedades → Compatibilidade*), pois o Windows (UIPI) bloqueia cliques do touchpad sobre janelas de Administrador. O **Diagnóstico** do DSTouchMouse detecta e avisa automaticamente caso a Steam esteja rodando como Administrador.
+
+> Caso prefira que o DSTouchMouse pause automaticamente enquanto a Steam estiver aberta, basta marcar **"Pausar enquanto a Steam estiver aberta"** nas Configurações.
 
 ---
 

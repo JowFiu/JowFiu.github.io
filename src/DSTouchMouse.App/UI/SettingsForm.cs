@@ -214,6 +214,19 @@ internal sealed class SettingsForm : Form
         };
         var steamNote = CreateNoteLabel(
             "Por padrão o touchpad continua ativo 100% do tempo, inclusive em jogos (sem interferir nos botões/analógicos). Se a Steam duplicar o mouse na área de trabalho, desative o touchpad no Layout da área de trabalho da Steam ou marque esta opção.");
+        var steamGuideButton = new Button
+        {
+            Text = "Como desativar o mouse da Steam...",
+            AutoSize = true,
+            MinimumSize = new Size(230, 26),
+            Margin = new Padding(22, 2, 3, 6),
+        };
+        steamGuideButton.Click += (_, _) => MessageBox.Show(
+            this,
+            DSTouchMouse.Core.Diagnostics.SteamCoexistenceFormatter.SteamSetupGuideTextPtBr,
+            "DSTouchMouse — Usando com a Steam",
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Information);
         _pauseWhenDs4WindowsCheck = new CheckBox
         {
             Text = "Pausar enquanto o DS4Windows estiver aberto",
@@ -299,6 +312,7 @@ internal sealed class SettingsForm : Form
         pauseLayout.Controls.Add(_pauseInFullscreenCheck);
         pauseLayout.Controls.Add(_pauseWhenSteamCheck);
         pauseLayout.Controls.Add(steamNote);
+        pauseLayout.Controls.Add(steamGuideButton);
         pauseLayout.Controls.Add(_pauseWhenDs4WindowsCheck);
         pauseLayout.Controls.Add(alwaysPauseCaption);
         pauseLayout.Controls.Add(_alwaysPauseList);
