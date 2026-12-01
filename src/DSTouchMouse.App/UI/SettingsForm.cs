@@ -31,6 +31,7 @@ internal sealed class SettingsForm : Form
     private readonly RadioButton _togglePsRadio;
     private readonly RadioButton _toggleOffRadio;
     private readonly CheckBox _virtualKeyboardShortcutCheck;
+    private readonly ComboBox _psButtonActionCombo;
 
     private readonly CheckBox _fullBluetoothCheck;
     private readonly CheckBox _startWithWindowsCheck;
@@ -187,12 +188,36 @@ internal sealed class SettingsForm : Form
         var virtualKeyboardNote = CreateNoteLabel(
             "Abre e fecha o Teclado Virtual Touch do Windows (permite clicar nas teclas com o touchpad sem administrador). Ignorado quando pausado.");
 
+        var psActionCaption = new Label
+        {
+            Text = "Botão PS (toque rápido em jogos):",
+            AutoSize = true,
+            Margin = new Padding(3, 8, 3, 3),
+        };
+        _psButtonActionCombo = new ComboBox
+        {
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            Width = 505,
+            Margin = new Padding(3, 0, 3, 2),
+        };
+        _psButtonActionCombo.Items.AddRange(
+        [
+            "Minimizar jogos fora da Steam; na Steam deixar o menu lateral nativo (padrão)",
+            "Minimizar jogos fora da Steam; na Steam enviar Shift+Tab para abrir o painel",
+            "Desativado (não interferir no botão PS)",
+        ]);
+        var psActionNote = CreateNoteLabel(
+            "Toque rápido (até 0,45 s): minimiza jogos fora da Steam (Epic, Game Pass, etc.) e preserva ou abre o menu lateral da Steam em jogos da Steam. Segurar para desligar o controle nunca dispara.");
+
         toggleLayout.Controls.Add(_toggleMuteRadio);
         toggleLayout.Controls.Add(_togglePsRadio);
         toggleLayout.Controls.Add(psWarningLabel);
         toggleLayout.Controls.Add(_toggleOffRadio);
         toggleLayout.Controls.Add(_virtualKeyboardShortcutCheck);
         toggleLayout.Controls.Add(virtualKeyboardNote);
+        toggleLayout.Controls.Add(psActionCaption);
+        toggleLayout.Controls.Add(_psButtonActionCombo);
+        toggleLayout.Controls.Add(psActionNote);
         toggleGroup.Controls.Add(toggleLayout);
         content.Controls.Add(toggleGroup);
 
@@ -419,6 +444,7 @@ internal sealed class SettingsForm : Form
             _togglePsRadio.Checked = _currentSettings.ToggleCombo == ToggleCombo.PsClick;
             _toggleOffRadio.Checked = _currentSettings.ToggleCombo == ToggleCombo.Off;
             _virtualKeyboardShortcutCheck.Checked = _currentSettings.VirtualKeyboardShortcut;
+            _psButtonActionCombo.SelectedIndex = PsButtonModeToComboIndex(_currentSettings.PsButtonAction);
 
             _pauseInFullscreenCheck.Checked = _currentSettings.PauseInFullscreen;
             _pauseWhenSteamCheck.Checked = _currentSettings.PauseWhenSteamRunning;
@@ -450,6 +476,7 @@ internal sealed class SettingsForm : Form
         _togglePsRadio.CheckedChanged += OnControlChanged;
         _toggleOffRadio.CheckedChanged += OnControlChanged;
         _virtualKeyboardShortcutCheck.CheckedChanged += OnControlChanged;
+        _psButtonActionCombo.SelectedIndexChanged += OnControlChanged;
         _pauseInFullscreenCheck.CheckedChanged += OnControlChanged;
         _pauseWhenSteamCheck.CheckedChanged += OnControlChanged;
         _pauseWhenDs4WindowsCheck.CheckedChanged += OnControlChanged;
@@ -493,6 +520,7 @@ internal sealed class SettingsForm : Form
             RightClickZone = _rightClickZoneCheck.Checked,
             ToggleCombo = combo,
             VirtualKeyboardShortcut = _virtualKeyboardShortcutCheck.Checked,
+            PsButtonAction = ComboIndexToPsButtonMode(_psButtonActionCombo.SelectedIndex),
             PauseInFullscreen = _pauseInFullscreenCheck.Checked,
             PauseWhenSteamRunning = _pauseWhenSteamCheck.Checked,
             PauseWhenDs4WindowsRunning = _pauseWhenDs4WindowsCheck.Checked,
@@ -504,6 +532,24 @@ internal sealed class SettingsForm : Form
         _currentSettings = normalized;
         _onSettingsChanged(normalized);
     }
+
+    private static int PsButtonModeToComboIndex(PsButtonActionMode mode) =>
+        mode switch
+        {
+            PsButtonActionMode.MinimizeNonSteamNativeSteam => 0,
+            PsButtonActionMode.MinimizeNonSteamSendShiftTab => 1,
+            PsButtonActionMode.Off => 2,
+            _ => 0,
+        };
+
+    private static PsButtonActionMode ComboIndexToPsButtonMode(int index) =>
+        index switch
+        {
+            0 => PsButtonActionMode.MinimizeNonSteamNativeSteam,
+            1 => PsButtonActionMode.MinimizeNonSteamSendShiftTab,
+            2 => PsButtonActionMode.Off,
+            _ => PsButtonActionMode.MinimizeNonSteamNativeSteam,
+        };
 
     private void AddExecutableFromInput()
     {

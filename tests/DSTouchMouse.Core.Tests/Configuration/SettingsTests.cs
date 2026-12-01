@@ -21,6 +21,7 @@ public sealed class SettingsTests
         Assert.False(defaults.ScrollInvert);
         Assert.Equal(ToggleCombo.MuteClick, defaults.ToggleCombo);
         Assert.True(defaults.VirtualKeyboardShortcut);
+        Assert.Equal(PsButtonActionMode.MinimizeNonSteamNativeSteam, defaults.PsButtonAction);
         Assert.False(defaults.StartWithWindows);
         Assert.False(defaults.PauseInFullscreen);
         Assert.Empty(defaults.AlwaysPauseFor);
@@ -39,6 +40,7 @@ public sealed class SettingsTests
             Acceleration = double.NaN,
             ScrollSpeed = -5.0,
             ToggleCombo = (ToggleCombo)42,
+            PsButtonAction = (PsButtonActionMode)99,
             AlwaysPauseFor = ["  game.exe ", "", "GAME.EXE", "other.exe"],
         };
 
@@ -49,6 +51,7 @@ public sealed class SettingsTests
         Assert.Equal(Settings.DefaultAcceleration, normalized.Acceleration);
         Assert.Equal(Settings.MinScrollSpeed, normalized.ScrollSpeed);
         Assert.Equal(ToggleCombo.MuteClick, normalized.ToggleCombo);
+        Assert.Equal(PsButtonActionMode.MinimizeNonSteamNativeSteam, normalized.PsButtonAction);
         Assert.Equal(["game.exe", "other.exe"], normalized.AlwaysPauseFor);
         Assert.True(normalized.HasAnyAutoPauseRules());
     }
@@ -63,6 +66,7 @@ public sealed class SettingsTests
             ScrollInvert = true,
             ToggleCombo = ToggleCombo.PsClick,
             VirtualKeyboardShortcut = false,
+            PsButtonAction = PsButtonActionMode.MinimizeNonSteamSendShiftTab,
             AlwaysPauseFor = ["retroarch.exe"],
             PauseInFullscreen = true,
             PauseWhenSteamRunning = true,
@@ -73,6 +77,7 @@ public sealed class SettingsTests
         Assert.Contains("\"Version\": 2", json, StringComparison.Ordinal);
         Assert.Contains("\"PsClick\"", json, StringComparison.Ordinal);
         Assert.Contains("\"VirtualKeyboardShortcut\": false", json, StringComparison.Ordinal);
+        Assert.Contains("\"MinimizeNonSteamSendShiftTab\"", json, StringComparison.Ordinal);
 
         Settings restored = SettingsStore.Deserialize(json);
         Assert.Equal(original.Version, restored.Version);
@@ -81,6 +86,7 @@ public sealed class SettingsTests
         Assert.Equal(original.ScrollInvert, restored.ScrollInvert);
         Assert.Equal(original.ToggleCombo, restored.ToggleCombo);
         Assert.Equal(original.VirtualKeyboardShortcut, restored.VirtualKeyboardShortcut);
+        Assert.Equal(original.PsButtonAction, restored.PsButtonAction);
         Assert.Equal(original.AlwaysPauseFor, restored.AlwaysPauseFor);
         Assert.Equal(original.PauseInFullscreen, restored.PauseInFullscreen);
         Assert.Equal(original.PauseWhenSteamRunning, restored.PauseWhenSteamRunning);
@@ -117,6 +123,7 @@ public sealed class SettingsTests
             Assert.Equal(1.25, result.Settings.Sensitivity);
             Assert.True(result.Settings.StartWithWindows);
             Assert.True(result.Settings.VirtualKeyboardShortcut);
+            Assert.Equal(PsButtonActionMode.MinimizeNonSteamNativeSteam, result.Settings.PsButtonAction);
             Assert.False(result.Settings.PauseInFullscreen);
             Assert.False(result.Settings.PauseWhenSteamRunning);
             Assert.True(result.Settings.PauseWhenDs4WindowsRunning);

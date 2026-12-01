@@ -16,6 +16,14 @@ public static class MouseEventFlags
     public const uint Absolute = 0x8000;
 }
 
+public static class KeyboardEventFlags
+{
+    public const uint InputKeyboard = 1;
+
+    public const uint ExtendedKey = 0x0001;
+    public const uint KeyUp = 0x0002;
+}
+
 [StructLayout(LayoutKind.Sequential)]
 public struct NativeInput
 {
@@ -33,6 +41,23 @@ public struct NativeInput
                     Dx = dx,
                     Dy = dy,
                     MouseData = mouseData,
+                    Flags = flags,
+                    Time = 0,
+                    ExtraInfo = 0,
+                },
+            },
+        };
+
+    public static NativeInput CreateKeyboard(ushort virtualKey, ushort scanCode, uint flags) =>
+        new()
+        {
+            Type = KeyboardEventFlags.InputKeyboard,
+            Union = new NativeInputUnion
+            {
+                Keyboard = new KeyboardInput
+                {
+                    VirtualKey = virtualKey,
+                    ScanCode = scanCode,
                     Flags = flags,
                     Time = 0,
                     ExtraInfo = 0,

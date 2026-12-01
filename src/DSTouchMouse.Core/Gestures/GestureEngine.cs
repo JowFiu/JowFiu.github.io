@@ -20,6 +20,7 @@ public sealed class GestureEngine
 
     private const double ScrollUnitsPerWheelDelta = 60.0;
     private const int WheelDeltaStep = 120;
+    private const int PsTapMaxDurationMs = 450;
 
     private Settings _settings;
     private bool _paused;
@@ -50,6 +51,11 @@ public sealed class GestureEngine
     // Virtual keyboard shortcut tracking (R1 + L1 + Square + Cross)
     private bool _lastRawVirtualKeyboardChordHeld;
     private bool _virtualKeyboardComboLatched;
+
+    // PS button quick-tap tracking (suppresses long holds and combos)
+    private bool _psDown;
+    private TimeSpan _psDownTime;
+    private bool _psSuppressed;
 
     // Active touch-cycle state
     private bool _cycleActive;
@@ -159,6 +165,10 @@ public sealed class GestureEngine
             ClearGestureAndTapState();
             _hasPhysicalHeldButton = false;
             _suppressPhysicalClickUntilRelease = false;
+            if (_psDown)
+            {
+                _psSuppressed = true;
+            }
         }
         else
         {
@@ -193,6 +203,10 @@ public sealed class GestureEngine
         _lastRawVirtualKeyboardChordHeld = false;
         _virtualKeyboardComboLatched = false;
 
+        _psDown = false;
+        _psDownTime = TimeSpan.Zero;
+        _psSuppressed = false;
+
         return count;
     }
 
@@ -226,6 +240,45 @@ public sealed class GestureEngine
             ClearGestureAndTapState();
             _hasPhysicalHeldButton = false;
             _suppressPhysicalClickUntilRelease = false;
+            if (_psDown)
+            {
+                _psSuppressed = true;
+            }
+        }
+
+        bool psRisingEdge = frame.PsButton && !_psDown;
+        bool psFallingEdge = !frame.PsButton && _psDown;
+        bool emitPsButtonPressed = false;
+
+        if (psRisingEdge)
+        {
+            _psDown = true;
+            _psDownTime = frame.Timestamp;
+            _psSuppressed = _paused || clickPressedNow || vkAllHeld;
+        }
+        else if (frame.PsButton && _psDown)
+        {
+            if (_paused || clickPressedNow || vkAllHeld ||
+                (frame.Timestamp - _psDownTime).TotalMilliseconds > PsTapMaxDurationMs)
+            {
+                _psSuppressed = true;
+            }
+        }
+        else if (psFallingEdge)
+        {
+            double heldMs = (frame.Timestamp - _psDownTime).TotalMilliseconds;
+            bool wasSuppressed = _psSuppressed;
+            _psDown = false;
+            _psSuppressed = false;
+
+            if (!wasSuppressed &&
+                !_paused &&
+                _settings.PsButtonAction != PsButtonActionMode.Off &&
+                heldMs >= 0 &&
+                heldMs <= PsTapMaxDurationMs)
+            {
+                emitPsButtonPressed = true;
+            }
         }
 
         // Toggle combo works even while Paused == true, and suppresses physical click / tap.
@@ -235,6 +288,10 @@ public sealed class GestureEngine
             _suppressPhysicalClickUntilRelease = true;
             _hasTapDragWindow = false;
             _tapDragCandidate = false;
+            if (_psDown)
+            {
+                _psSuppressed = true;
+            }
 
             if (_cycleActive)
             {
@@ -273,6 +330,11 @@ public sealed class GestureEngine
             {
                 Emit(output, ref count, GestureAction.VirtualKeyboardToggleRequested());
             }
+        }
+
+        if (emitPsButtonPressed)
+        {
+            Emit(output, ref count, GestureAction.PsButtonPressed());
         }
 
         // Filter out fingers that were already resting on the touchpad when unpausing.
@@ -773,6 +835,10 @@ public sealed class GestureEngine
 
         _suppressPhysicalClickUntilRelease = _prevTouchpadClick;
         _virtualKeyboardComboLatched = _lastRawVirtualKeyboardChordHeld;
+        if (_psDown)
+        {
+            _psSuppressed = true;
+        }
     }
 
     private static TouchPoint FilterResumedTouch(TouchPoint touch, ref bool ignoreUntilLift, byte ignoredId)

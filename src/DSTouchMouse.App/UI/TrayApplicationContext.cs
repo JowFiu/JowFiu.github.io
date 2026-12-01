@@ -17,6 +17,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
     private readonly DualSenseHidService _hidService;
     private readonly AutoPauseMonitor _autoPauseMonitor;
     private readonly WindowsVirtualKeyboard _virtualKeyboard;
+    private readonly PsButtonGameActionService _psButtonGameActionService;
     private readonly Control _uiMarshalControl;
 
     private readonly Icon _activeIcon;
@@ -71,10 +72,12 @@ internal sealed class TrayApplicationContext : ApplicationContext
         }
 
         _virtualKeyboard = new WindowsVirtualKeyboard(_logger, PostToUiThread);
+        _psButtonGameActionService = new PsButtonGameActionService(_logger);
 
         _hidService = new DualSenseHidService(settings, new SendInputMouse(), _logger);
         _hidService.StateChanged += OnHidStateChanged;
         _hidService.VirtualKeyboardToggleRequested += OnVirtualKeyboardToggleRequested;
+        _hidService.PsButtonPressed += OnPsButtonPressed;
         _autoPauseMonitor = new AutoPauseMonitor(_hidService, _logger);
 
         _activeIcon = TrayIconFactory.CreateIcon(TrayIconState.Active);
@@ -146,6 +149,9 @@ internal sealed class TrayApplicationContext : ApplicationContext
     private void OnHidStateChanged() => PostToUiThread(UpdateTrayVisuals);
 
     private void OnVirtualKeyboardToggleRequested() => PostToUiThread(_virtualKeyboard.Toggle);
+
+    private void OnPsButtonPressed() =>
+        PostToUiThread(() => _psButtonGameActionService.HandlePsButtonPressed(_hidService.CurrentSettings.PsButtonAction));
 
     private void PostToUiThread(Action action)
     {
@@ -358,9 +364,11 @@ internal sealed class TrayApplicationContext : ApplicationContext
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         _hidService.StateChanged -= OnHidStateChanged;
         _hidService.VirtualKeyboardToggleRequested -= OnVirtualKeyboardToggleRequested;
+        _hidService.PsButtonPressed -= OnPsButtonPressed;
 
         _autoPauseMonitor.Dispose();
         _virtualKeyboard.Dispose();
+        _psButtonGameActionService.Dispose();
 
         if (_settingsForm is { IsDisposed: false })
         {

@@ -99,6 +99,7 @@ public sealed class SendInputMouseTests
         [
             GestureAction.ToggleRequested(),
             GestureAction.VirtualKeyboardToggleRequested(),
+            GestureAction.PsButtonPressed(),
             GestureAction.Move(0, 0),
             GestureAction.VerticalScroll(0),
             GestureAction.HorizontalScroll(0),
@@ -109,6 +110,23 @@ public sealed class SendInputMouseTests
         Assert.Equal(0u, sent);
         Assert.Equal(0, fake.BatchCount);
         Assert.Empty(fake.RecordedInputs);
+    }
+
+    [Fact]
+    public void NativeInput_CreateKeyboard_SetsExpectedTypeVirtualKeyScanCodeAndFlags()
+    {
+        NativeInput winDown = NativeInput.CreateKeyboard(0x5B, 0x5B, KeyboardEventFlags.ExtendedKey);
+        NativeInput tabUp = NativeInput.CreateKeyboard(0x09, 0x0F, KeyboardEventFlags.KeyUp);
+
+        Assert.Equal(KeyboardEventFlags.InputKeyboard, winDown.Type);
+        Assert.Equal((ushort)0x5B, winDown.Union.Keyboard.VirtualKey);
+        Assert.Equal((ushort)0x5B, winDown.Union.Keyboard.ScanCode);
+        Assert.Equal(KeyboardEventFlags.ExtendedKey, winDown.Union.Keyboard.Flags);
+
+        Assert.Equal(KeyboardEventFlags.InputKeyboard, tabUp.Type);
+        Assert.Equal((ushort)0x09, tabUp.Union.Keyboard.VirtualKey);
+        Assert.Equal((ushort)0x0F, tabUp.Union.Keyboard.ScanCode);
+        Assert.Equal(KeyboardEventFlags.KeyUp, tabUp.Union.Keyboard.Flags);
     }
 
     [Fact]

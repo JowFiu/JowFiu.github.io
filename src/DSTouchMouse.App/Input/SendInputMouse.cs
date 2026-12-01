@@ -95,6 +95,7 @@ public sealed class SendInputMouse
 
             case GestureActionKind.ToggleRequested:
             case GestureActionKind.VirtualKeyboardToggleRequested:
+            case GestureActionKind.PsButtonPressed:
             default:
                 input = default;
                 return false;

@@ -27,4 +27,7 @@ public readonly record struct GestureAction(
 
     public static GestureAction VirtualKeyboardToggleRequested() =>
         new(GestureActionKind.VirtualKeyboardToggleRequested);
+
+    public static GestureAction PsButtonPressed() =>
+        new(GestureActionKind.PsButtonPressed);
 }

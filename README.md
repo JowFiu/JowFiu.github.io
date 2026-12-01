@@ -26,7 +26,7 @@ O controle continua funcionando normalmente nos seus jogos (Steam, jogos com sup
 
 ## Download e Instalação
 
-1. Acesse a página de **[Releases](https://github.com/JowFiu/JowFiu.github.io/releases)** do repositório e baixe o arquivo **`DSTouchMouse.exe`** da versão mais recente (ex.: `v1.2.0`).
+1. Acesse a página de **[Releases](https://github.com/JowFiu/JowFiu.github.io/releases)** do repositório e baixe o arquivo **`DSTouchMouse.exe`** da versão mais recente (ex.: `v1.3.0`).
    - O executável é **único e self-contained** (`win-x64`): você não precisa instalar o .NET nem nenhum driver.
    - Opcionalmente, verifique a integridade usando o arquivo `DSTouchMouse.exe.sha256` publicado junto ao Release.
 2. Coloque `DSTouchMouse.exe` em uma pasta fixa de sua preferência (por exemplo, `C:\Apps\DSTouchMouse\`).
@@ -60,6 +60,7 @@ Alguns antivírus também podem exibir um alerta preventivo (falso positivo) por
 | **Arrastar com 2 dedos juntos** | Rolagem vertical e horizontal (o cursor não se move durante a rolagem). |
 | **Segurar Mute (microfone) + clique físico do touchpad** | **Pausa / reativa** o touchpad sem gerar clique de mouse e sem abrir nenhum programa. |
 | **R1 + L1 + Quadrado + X** | **Abre / fecha** o Teclado Virtual Touch do Windows (solte todos os 4 botões antes de acionar novamente; ignorado enquanto o app estiver pausado). |
+| **Botão PS (toque rápido ≤ 0,45 s)** | **Em jogos fora da Steam**: minimiza o jogo (com fallback automático `Win+D` para tela cheia exclusiva). **Em jogos da Steam**: nunca minimiza, preservando o **menu lateral da Steam** (ou enviando `Shift+Tab` no modo opcional). Segurar por ~10 s para desligar o controle nunca dispara. |
 
 > **Dica**: apertar o clique físico do touchpad nunca dispara um clique extra por toque ao soltar o dedo. O atalho do teclado virtual usa o **Teclado Virtual Touch** moderno do Windows (`TabTip`) justamente para permitir clicar nas teclas usando o touchpad sem precisar executar como Administrador.
 
@@ -80,6 +81,10 @@ Clique com o botão direito no ícone da bandeja e escolha **Configurações...*
 - **Atalhos no controle**:
   - **Pausar/reativar**: **Mute + clique do touchpad** (padrão recomendado), **PS + clique** ou **Nenhum**.
   - **Teclado virtual**: **Atalho R1 + L1 + Quadrado + X para abrir/fechar teclado virtual** (padrão ligado).
+  - **Botão PS (toque rápido em jogos)**:
+    - **Minimizar jogos fora da Steam; na Steam deixar o menu lateral nativo** *(padrão)* — minimiza jogos fora da Steam (Epic, Game Pass, emuladores, etc.) e deixa a Steam abrir seu menu lateral nativo sem duplo disparo.
+    - **Minimizar jogos fora da Steam; na Steam enviar Shift+Tab para abrir o painel** — útil se algum jogo da Steam não abrir o menu lateral nativamente ao apertar PS.
+    - **Desativado** — não interfere no botão PS.
 - **Pausa automática (opcional — desligada por padrão)**:
   - **Pausar em jogos/apps em tela cheia em primeiro plano** (padrão desligado — quando ligado, detecta tela cheia exclusiva, janela sem borda e múltiplos monitores, ignorando área de trabalho, Explorer e o próprio app).
   - **Pausar enquanto a Steam estiver aberta** (padrão desligado).
@@ -105,6 +110,16 @@ Se o controle ficar estranho ou o mouse duplicar/não clicar quando a Steam abre
 4. *(Opcional)* Faça o mesmo em **Layout de atalhos do botão guia** para evitar atalhos acidentais.
 5. Mantenha **Suporte a controles de PlayStation** (na mesma tela) em **Ativado em jogos sem suporte** (ou **Ativado**) para o controle continuar funcionando normalmente no Big Picture e em todos os jogos.
 6. Garanta que a Steam **não** esteja marcada como **"Executar como administrador"** (clique direito no atalho da Steam → *Propriedades → Compatibilidade*), pois o Windows (UIPI) bloqueia cliques do touchpad sobre janelas de Administrador. O **Diagnóstico** do DSTouchMouse detecta e avisa automaticamente caso a Steam esteja rodando como Administrador.
+
+### Menu lateral da Steam pelo botão PS (fechar e trocar de jogo só pelo controle)
+
+Para abrir o **menu lateral de opções da Steam** (onde você pode clicar em *Sair do jogo* e abrir outro jogo usando apenas o DualSense) sempre que apertar o **botão PS** em jogos da Steam:
+
+1. No **Windows**: vá em **Configurações → Jogos → Game Bar** e desative **"Abrir a Game Bar usando este botão em um controle"** (evita o Windows roubar o botão PS da Steam).
+2. Na **Steam**:
+   - Em **Configurações → Controle**, mantenha **O botão Guia coloca o Steam em foco** e **Suporte a controles de PlayStation** ativados.
+   - Em **Configurações → Em jogo**, ative **Ativar o Painel Steam em jogos** e **Usar o Painel do modo Big Picture ao usar um controle**.
+3. No **DSTouchMouse**, o padrão já é **"Minimizar jogos fora da Steam; na Steam deixar o menu lateral nativo"**. Se em algum jogo específico da Steam o botão PS não abrir o painel sozinho, troque para **"na Steam enviar Shift+Tab para abrir o painel"** nas Configurações do DSTouchMouse.
 
 > Caso prefira que o DSTouchMouse pause automaticamente enquanto a Steam estiver aberta, basta marcar **"Pausar enquanto a Steam estiver aberta"** nas Configurações.
 
