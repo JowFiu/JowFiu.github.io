@@ -59,12 +59,12 @@ public sealed class TrayAndCaptureAppTests
     }
 
     [Fact]
-    public void AppPaths_ReturnsExpectedLocationsAndVersion110()
+    public void AppPaths_ReturnsExpectedLocationsAndVersion120()
     {
         Assert.EndsWith("settings.json", AppPaths.SettingsFilePath, StringComparison.OrdinalIgnoreCase);
         Assert.EndsWith("logs", AppPaths.LogsDirectory, StringComparison.OrdinalIgnoreCase);
         Assert.EndsWith("captures", AppPaths.CapturesDirectory, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal("1.1.0", AppPaths.GetAppVersion());
+        Assert.Equal("1.2.0", AppPaths.GetAppVersion());
     }
 
     [Fact]
@@ -126,5 +126,12 @@ public sealed class TrayAndCaptureAppTests
         bool expected)
     {
         Assert.Equal(expected, WindowsVirtualKeyboard.IsRectVisible(left, top, right, bottom));
+    }
+
+    [Fact]
+    public void SteamStatusInspector_InspectsWithoutErrorOnWindows()
+    {
+        DSTouchMouse.Core.Diagnostics.SteamCoexistenceState state = SteamStatusInspector.Inspect();
+        Assert.True(Enum.IsDefined(state));
     }
 }

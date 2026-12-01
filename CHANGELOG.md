@@ -4,6 +4,22 @@ Todas as mudanças notáveis do **DSTouchMouse** serão documentadas neste arqui
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [1.2.0] — 2026-11-30
+
+### Alterado
+
+- **Touchpad ativo 100% do tempo em jogos, Steam Big Picture e launchers por padrão**:
+  - `PauseInFullscreen` e `PauseWhenSteamRunning` agora vêm **desligados (`false`) por padrão**, mantendo o touchpad funcionando como mouse mesmo durante jogos em tela cheia, no **Steam Big Picture** e em launchers que exigem clique de mouse (ex.: botão *Play* do Skyrim), sem impactar analógicos, gatilhos ou botões padrão do controle (leitura HID compartilhada, zero eventos de mouse quando o touchpad não é tocado).
+  - **Migração automática de `settings.json` (`Version: 1 → 2`)**: quem atualiza da `v1.0.0` ou `v1.1.0` tem essas duas pausas automáticas desligadas automaticamente preservando todas as demais preferências (sensibilidade, rolagem, *Iniciar com o Windows*, atalhos).
+  - Todas as opções de pausa automática continuam disponíveis como **opcionais** na janela **Configurações...** (além da pausa manual por `Mute + clique` ou menu da bandeja).
+  - Quando todas as pausas automáticas estão desligadas, o `AutoPauseMonitor` deixa de enumerar processos em segundo plano (0% de sobrecarga extra durante jogos).
+
+### Adicionado
+
+- **Diagnóstico e orientação de coexistência com a Steam**:
+  - `SteamStatusInspector` e `SteamCoexistenceFormatter` exibem na janela **Diagnóstico...** se a Steam está fechada, aberta normalmente ou executando como **Administrador** (detectando bloqueio de cliques por UIPI sem exigir privilégios de administrador e sem polling quando o Diagnóstico está fechado).
+  - Botão **"Como desativar o mouse da Steam..."** nas **Configurações...** com o passo a passo completo para desligar o *Layout da área de trabalho* da Steam sem afetar os controles dentro dos jogos.
+
 ## [1.1.0] — 2026-11-30
 
 ### Adicionado

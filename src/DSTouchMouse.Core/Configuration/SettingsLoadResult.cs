@@ -4,4 +4,5 @@ public sealed record SettingsLoadResult(
     Settings Settings,
     bool WasCorrupted,
     string? BackupPath,
-    string? WarningMessage);
+    string? WarningMessage,
+    bool WasMigrated = false);

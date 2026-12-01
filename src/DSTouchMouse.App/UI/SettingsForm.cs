@@ -196,8 +196,8 @@ internal sealed class SettingsForm : Form
         toggleGroup.Controls.Add(toggleLayout);
         content.Controls.Add(toggleGroup);
 
-        // --- Pausa automática ---
-        var pauseGroup = CreateGroupBox("Pausa automática");
+        // --- Pausa automática (opcional) ---
+        var pauseGroup = CreateGroupBox("Pausa automática (opcional — desligada por padrão)");
         var pauseLayout = CreateVerticalFlow();
 
         _pauseInFullscreenCheck = new CheckBox
@@ -208,12 +208,25 @@ internal sealed class SettingsForm : Form
         };
         _pauseWhenSteamCheck = new CheckBox
         {
-            Text = "Pausar enquanto a Steam estiver aberta (padrão ligado)",
+            Text = "Pausar enquanto a Steam estiver aberta",
             AutoSize = true,
             Margin = new Padding(3, 2, 3, 1),
         };
         var steamNote = CreateNoteLabel(
-            "A Steam já transforma o touchpad em mouse; desmarque se você deixa a Steam aberta sem usar o touchpad dela.");
+            "Por padrão o touchpad continua ativo 100% do tempo, inclusive em jogos (sem interferir nos botões/analógicos). Se a Steam duplicar o mouse na área de trabalho, desative o touchpad no Layout da área de trabalho da Steam ou marque esta opção.");
+        var steamGuideButton = new Button
+        {
+            Text = "Como desativar o mouse da Steam...",
+            AutoSize = true,
+            MinimumSize = new Size(230, 26),
+            Margin = new Padding(22, 2, 3, 6),
+        };
+        steamGuideButton.Click += (_, _) => MessageBox.Show(
+            this,
+            DSTouchMouse.Core.Diagnostics.SteamCoexistenceFormatter.SteamSetupGuideTextPtBr,
+            "DSTouchMouse — Usando com a Steam",
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Information);
         _pauseWhenDs4WindowsCheck = new CheckBox
         {
             Text = "Pausar enquanto o DS4Windows estiver aberto",
@@ -299,6 +312,7 @@ internal sealed class SettingsForm : Form
         pauseLayout.Controls.Add(_pauseInFullscreenCheck);
         pauseLayout.Controls.Add(_pauseWhenSteamCheck);
         pauseLayout.Controls.Add(steamNote);
+        pauseLayout.Controls.Add(steamGuideButton);
         pauseLayout.Controls.Add(_pauseWhenDs4WindowsCheck);
         pauseLayout.Controls.Add(alwaysPauseCaption);
         pauseLayout.Controls.Add(_alwaysPauseList);

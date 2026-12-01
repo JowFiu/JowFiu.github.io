@@ -40,8 +40,11 @@ public static class SettingsStore
         try
         {
             string json = File.ReadAllText(filePath);
-            Settings loaded = Deserialize(json);
-            return new SettingsLoadResult(loaded, false, null, null);
+            Settings raw = JsonSerializer.Deserialize<Settings>(json, SerializerOptions)
+                ?? throw new JsonException("O conteúdo JSON de configurações é nulo.");
+            bool wasMigrated = raw.Version == 1;
+            Settings loaded = raw.Normalize();
+            return new SettingsLoadResult(loaded, false, null, null, wasMigrated);
         }
         catch (Exception ex) when (ex is JsonException or NotSupportedException or FormatException)
         {

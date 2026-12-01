@@ -82,10 +82,17 @@ internal sealed class AutoPauseMonitor : IDisposable
             return;
         }
 
-        _isFullscreen = info is not null && FullscreenClassifier.IsFullscreen(info.Value);
+        Settings settings = _hidService.CurrentSettings;
+        if (!settings.PauseInFullscreen && settings.AlwaysPauseFor.Count == 0)
+        {
+            _isFullscreen = false;
+            PushSignals(_isAlwaysPauseProcessRunning);
+            return;
+        }
+
+        _isFullscreen = settings.PauseInFullscreen && info is not null && FullscreenClassifier.IsFullscreen(info.Value);
 
         // Também reavalia se o processo em primeiro plano pertence à lista AlwaysPauseFor.
-        Settings settings = _hidService.CurrentSettings;
         bool foregroundMatchesAlwaysPause = false;
         if (info?.ProcessName is not null && settings.AlwaysPauseFor.Count > 0)
         {
@@ -107,10 +114,35 @@ internal sealed class AutoPauseMonitor : IDisposable
         try
         {
             Settings settings = _hidService.CurrentSettings;
+            if (!settings.HasAnyAutoPauseRules())
+            {
+                _isFullscreen = false;
+                _isSteamRunning = false;
+                _isDs4WindowsRunning = false;
+                _isAlwaysPauseProcessRunning = false;
+                PushSignals(false);
+                return;
+            }
 
-            // Reavalia janela em primeiro plano (captura jogos que entram em tela cheia sem mudar HWND).
-            ForegroundWindowInfo? fgInfo = _foregroundMonitor.InspectCurrentForegroundWindow();
-            _isFullscreen = fgInfo is not null && FullscreenClassifier.IsFullscreen(fgInfo.Value);
+            // Reavalia janela em primeiro plano apenas se necessário.
+            ForegroundWindowInfo? fgInfo = settings.PauseInFullscreen || settings.AlwaysPauseFor.Count > 0
+                ? _foregroundMonitor.InspectCurrentForegroundWindow()
+                : null;
+            _isFullscreen = settings.PauseInFullscreen && fgInfo is not null && FullscreenClassifier.IsFullscreen(fgInfo.Value);
+
+            bool needProcessScan =
+                settings.PauseWhenSteamRunning ||
+                settings.PauseWhenDs4WindowsRunning ||
+                settings.AlwaysPauseFor.Count > 0;
+
+            if (!needProcessScan)
+            {
+                _isSteamRunning = false;
+                _isDs4WindowsRunning = false;
+                _isAlwaysPauseProcessRunning = false;
+                PushSignals(false);
+                return;
+            }
 
             Process[] processes = Process.GetProcesses();
             string[] names = new string[processes.Length];

@@ -22,7 +22,11 @@ internal sealed class DiagnosticsForm : Form
     private readonly Label _batteryValue;
     private readonly Label _pauseReasonsValue;
     private readonly Label _versionValue;
+    private readonly Label _steamValue;
     private readonly Label _alertValue;
+    private readonly Label _steamTipLabel;
+    private long _lastSteamCheckTicks;
+    private SteamCoexistenceState _cachedSteamState;
 
     private readonly TouchpadVisualizerPanel _touchpadVisualizer;
     private readonly Label _touch0Value;
@@ -92,6 +96,23 @@ internal sealed class DiagnosticsForm : Form
         _versionValue = AddInfoCell(infoTable, 3, 2, "Versão do app:");
         _versionValue.Text = AppPaths.GetAppVersion();
 
+        var steamTitle = new Label
+        {
+            Text = "Steam:",
+            AutoSize = true,
+            Font = _boldFont,
+            Margin = new Padding(3, 3, 3, 3),
+        };
+        _steamValue = new Label
+        {
+            Text = "—",
+            AutoSize = true,
+            Margin = new Padding(3, 3, 8, 3),
+        };
+        infoTable.Controls.Add(steamTitle, 0, 4);
+        infoTable.Controls.Add(_steamValue, 1, 4);
+        infoTable.SetColumnSpan(_steamValue, 3);
+
         _alertValue = new Label
         {
             AutoSize = true,
@@ -100,8 +121,19 @@ internal sealed class DiagnosticsForm : Form
             Margin = new Padding(3, 6, 3, 2),
             Visible = false,
         };
-        infoTable.Controls.Add(_alertValue, 0, 4);
+        infoTable.Controls.Add(_alertValue, 0, 5);
         infoTable.SetColumnSpan(_alertValue, 4);
+
+        _steamTipLabel = new Label
+        {
+            AutoSize = true,
+            MaximumSize = new Size(560, 0),
+            ForeColor = Color.FromArgb(71, 85, 105),
+            Margin = new Padding(3, 4, 3, 2),
+            Visible = false,
+        };
+        infoTable.Controls.Add(_steamTipLabel, 0, 6);
+        infoTable.SetColumnSpan(_steamTipLabel, 4);
 
         infoGroup.Controls.Add(infoTable);
         root.Controls.Add(infoGroup);
@@ -324,6 +356,20 @@ internal sealed class DiagnosticsForm : Form
             : "—";
         _pauseReasonsValue.Text = PauseEvaluator.FormatStatusPtBr(snap.PauseReasons);
 
+        long nowTicks = Stopwatch.GetTimestamp();
+        if (_lastSteamCheckTicks == 0 ||
+            Stopwatch.GetElapsedTime(_lastSteamCheckTicks, nowTicks).TotalSeconds >= 2.0)
+        {
+            _lastSteamCheckTicks = nowTicks;
+            _cachedSteamState = SteamStatusInspector.Inspect();
+        }
+
+        bool pauseWhenSteam = _hidService.CurrentSettings.PauseWhenSteamRunning;
+        _steamValue.Text = SteamCoexistenceFormatter.FormatDiagnosticsSummary(_cachedSteamState, pauseWhenSteam);
+        _steamValue.ForeColor = _cachedSteamState == SteamCoexistenceState.RunningElevated
+            ? Color.FromArgb(185, 28, 28)
+            : Control.DefaultForeColor;
+
         if (!string.IsNullOrWhiteSpace(snap.AlertMessage))
         {
             _alertValue.Text = snap.AlertMessage;
@@ -332,6 +378,20 @@ internal sealed class DiagnosticsForm : Form
         else
         {
             _alertValue.Visible = false;
+        }
+
+        string? steamMessage = SteamCoexistenceFormatter.FormatDiagnosticsMessage(_cachedSteamState, pauseWhenSteam);
+        if (!string.IsNullOrWhiteSpace(steamMessage))
+        {
+            _steamTipLabel.Text = steamMessage;
+            _steamTipLabel.ForeColor = _cachedSteamState == SteamCoexistenceState.RunningElevated
+                ? Color.FromArgb(185, 28, 28)
+                : Color.FromArgb(71, 85, 105);
+            _steamTipLabel.Visible = true;
+        }
+        else
+        {
+            _steamTipLabel.Visible = false;
         }
 
         _touchpadVisualizer.UpdateState(snap.IsConnected, snap.Touch0, snap.Touch1, snap.TouchpadClick);

@@ -17,6 +17,25 @@ public sealed class PauseEvaluatorTests
     }
 
     [Fact]
+    public void Evaluate_DefaultSettings_StaysActiveInFullscreenGameAndWithSteamOpen()
+    {
+        var gameSignals = new PauseSignals(
+            IsManualPaused: false,
+            IsFullscreenForeground: true,
+            IsAlwaysPauseProcessRunning: false,
+            IsSteamRunning: true,
+            IsDs4WindowsRunning: true,
+            IsSessionLocked: false,
+            IsSystemSuspended: false);
+
+        PauseReason reasons = PauseEvaluator.Evaluate(in gameSignals, Settings.Default);
+
+        Assert.Equal(PauseReason.None, reasons);
+        Assert.False(PauseEvaluator.IsPaused(reasons));
+        Assert.Equal("Ativo", PauseEvaluator.FormatStatusPtBr(reasons));
+    }
+
+    [Fact]
     public void Evaluate_CombinesMultipleReasonsAndRespectsSettingsToggles()
     {
         var signals = new PauseSignals(
@@ -28,34 +47,38 @@ public sealed class PauseEvaluatorTests
             IsSessionLocked: true,
             IsSystemSuspended: true);
 
-        // Default: PauseInFullscreen=true, PauseWhenSteamRunning=true, PauseWhenDs4WindowsRunning=false
+        // Default: PauseInFullscreen=false, PauseWhenSteamRunning=false, PauseWhenDs4WindowsRunning=false
         PauseReason defaultReasons = PauseEvaluator.Evaluate(in signals, Settings.Default);
 
         Assert.True(PauseEvaluator.IsPaused(defaultReasons));
         Assert.True(defaultReasons.HasFlag(PauseReason.Manual));
-        Assert.True(defaultReasons.HasFlag(PauseReason.FullscreenApp));
+        Assert.False(defaultReasons.HasFlag(PauseReason.FullscreenApp));
         Assert.True(defaultReasons.HasFlag(PauseReason.AlwaysPauseProcess));
-        Assert.True(defaultReasons.HasFlag(PauseReason.SteamRunning));
+        Assert.False(defaultReasons.HasFlag(PauseReason.SteamRunning));
         Assert.False(defaultReasons.HasFlag(PauseReason.Ds4WindowsRunning));
         Assert.True(defaultReasons.HasFlag(PauseReason.SessionLocked));
         Assert.True(defaultReasons.HasFlag(PauseReason.SystemSuspended));
 
         string formatted = PauseEvaluator.FormatStatusPtBr(defaultReasons);
         Assert.Contains("Manual", formatted, StringComparison.Ordinal);
-        Assert.Contains("Steam aberta", formatted, StringComparison.Ordinal);
 
-        // Enabling DS4Windows pause and disabling Steam/Fullscreen pause
+        // Explicitly enabling all opt-in auto-pause toggles
         Settings custom = Settings.Default with
         {
-            PauseInFullscreen = false,
-            PauseWhenSteamRunning = false,
+            PauseInFullscreen = true,
+            PauseWhenSteamRunning = true,
             PauseWhenDs4WindowsRunning = true,
         };
 
         PauseReason customReasons = PauseEvaluator.Evaluate(in signals, custom);
-        Assert.False(customReasons.HasFlag(PauseReason.FullscreenApp));
-        Assert.False(customReasons.HasFlag(PauseReason.SteamRunning));
+        Assert.True(customReasons.HasFlag(PauseReason.FullscreenApp));
+        Assert.True(customReasons.HasFlag(PauseReason.SteamRunning));
         Assert.True(customReasons.HasFlag(PauseReason.Ds4WindowsRunning));
+
+        string customFormatted = PauseEvaluator.FormatStatusPtBr(customReasons);
+        Assert.Contains("Tela cheia", customFormatted, StringComparison.Ordinal);
+        Assert.Contains("Steam aberta", customFormatted, StringComparison.Ordinal);
+        Assert.Contains("DS4Windows aberto", customFormatted, StringComparison.Ordinal);
     }
 
     [Fact]
